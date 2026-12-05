@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Productividad de Pozos - Curvas IPR</title>
+<!-- Librería Chart.js desde CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background: radial-gradient(circle at center, #1a0826 0%, #0c0214 70%, #040008 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 15px;
+    color: #f3e8ff;
+  }
+
+  .diapositiva-container {
+    width: 100%;
+    max-width: 1000px;
+    height: 580px;
+    max-height: 92vh;
+    background: linear-gradient(135deg, #160728 0%, #0d021a 50%, #05000a 100%);
+    position: relative;
+    box-shadow: 0px 20px 50px rgba(0, 0, 0, 0.9), 0px 0px 30px rgba(139, 92, 246, 0.25);
+    border-radius: 16px;
+    border: 1px solid rgba(168, 85, 247, 0.25);
+    overflow: hidden;
+  }
+
+  .slide {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 32px 38px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  .slide.activa {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .scrollable {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .scrollable::-webkit-scrollbar { width: 8px; }
+  .scrollable::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); border-radius: 10px; }
+  .scrollable::-webkit-scrollbar-thumb { background: #7e22ce; border-radius: 10px; }
+
+  .oculta { display: none !important; }
+
+  .titulo-principal {
+    font-size: clamp(28px, 5vw, 42px);
+    color: #ffffff;
+    text-align: center;
+    margin-top: 65px;
+    font-weight: 700;
+    text-shadow: 0 0 20px rgba(168, 85, 247, 0.5);
+  }
+
+  .subtitulo {
+    font-size: clamp(16px, 3vw, 20px);
+    color: #c084fc;
+    text-align: center;
+    margin-top: 15px;
+  }
+
+  .titulo-slide {
+    font-size: 21px;
+    color: #f3e8ff;
+    border-bottom: 2px solid rgba(168, 85, 247, 0.4);
+    padding-bottom: 6px;
+    margin-bottom: 15px;
+    width: 100%;
+  }
+
+  .instruccion {
+    font-size: 16px;
+    color: #d8b4fe;
+    margin-bottom: 18px;
+  }
+
+  .contenedor-metodo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 75px;
+  }
+
+  .label-metodo {
+    font-size: 18px;
+    font-weight: 600;
+    color: #e9d5ff;
+    margin-bottom: 12px;
+  }
+
+  #selectorMetodo, .selector-interno {
+    font-size: 15px;
+    padding: 10px 16px;
+    background-color: #120621;
+    color: #ffffff;
+    border: 2px solid #8b5cf6;
+    border-radius: 10px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  #selectorMetodo {
+    width: 100%;
+    max-width: 490px;
+  }
+  .selector-interno {
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .contenedor-ecuaciones {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 5px 4px;
+  }
+
+  .recuadro-ecuacion {
+    background: rgba(255, 255, 255, 0.03);
+    border: 2px solid rgba(139, 92, 246, 0.35);
+    border-radius: 10px;
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: all 0.25s ease-in-out;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .recuadro-ecuacion:hover {
+    transform: translateX(5px);
+    border-color: #d8b4fe;
+    background: rgba(168, 85, 247, 0.15);
+  }
+
+  .titulo-ecuacion-card {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #c084fc;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .formula {
+    font-family: 'Cambria Math', 'Times New Roman', serif;
+    font-size: 16.5px;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .fraccion {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 4px;
+  }
+
+  .numerador {
+    border-bottom: 1px solid #ffffff;
+    padding: 0 5px 2px 5px;
+    text-align: center;
+  }
+
+  .denominador {
+    padding: 2px 5px 0 5px;
+    text-align: center;
+  }
+
+  .caja-dinamica {
+    background: rgba(0, 0, 0, 0.45);
+    padding: 12px 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    margin-bottom: 12px;
+  }
+
+  .layout-vertical { display: flex; flex-direction: column; width: 100%; }
+
+  .seccion-calculo {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    width: 100%;
+    margin-bottom: 15px;
+    gap: 16px;
+  }
+
+  .bloque-inputs { width: 52%; display: flex; flex-direction: column; }
+
+  .grid-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    width: 100%;
+  }
+
+  .bloque-ecuacion-resultado {
+    width: 46%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-top: 6px;
+  }
+
+  .variable-bloque { margin-bottom: 8px; }
+
+  .variable-bloque label {
+    font-weight: 600;
+    color: #d8b4fe;
+    display: block;
+    margin-bottom: 3px;
+    font-size: 12.5px;
+  }
+
+  .input-linea { display: flex; align-items: center; }
+
+  .simbolo-var {
+    font-family: 'Cambria Math', 'Times New Roman', serif;
+    font-size: 14.5px;
+    color: #f3e8ff;
+    width: 52px;
+  }
+
+  .input-linea input {
+    width: 85px;
+    padding: 5px 8px;
+    font-size: 14px;
+    background-color: rgba(255, 255, 255, 0.07);
+    color: #ffffff;
+    border: 1px solid rgba(168, 85, 247, 0.4);
+    border-radius: 6px;
+    text-align: right;
+    outline: none;
+  }
+
+  .input-linea input:focus {
+    border-color: #c084fc;
+    box-shadow: 0 0 8px rgba(168, 85, 247, 0.35);
+  }
+
+  .unidad { margin-left: 6px; font-size: 11.5px; color: #a78bfa; }
+
+  .btn-calcular {
+    background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+    color: white;
+    border: 1px solid #a855f7;
+    padding: 8px 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .btn-calcular:hover {
+    background: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%);
+    transform: translateY(-2px);
+  }
+
+  .btn-secundario {
+    background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+    border: 1px solid #38bdf8;
+  }
+  .btn-secundario:hover {
+    background: linear-gradient(135deg, #38bdf8 0%, #1d4ed8 100%);
+  }
+
+  .btn-mini {
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+
+  .btn-volver {
+    background: linear-gradient(135deg, #9333ea 0%, #2563eb 100%);
+    color: #ffffff;
+    border: 1px solid rgba(147, 51, 234, 0.5);
+    padding: 8px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    align-self: flex-start;
+    transition: transform 0.2s ease;
+  }
+  .btn-volver:hover {
+    transform: translateY(-1px);
+  }
+
+  .abs-bottom { position: absolute; bottom: 25px; left: 38px; }
+
+  .resultado-verde {
+    background: linear-gradient(135deg, #22c55e 0%, #166534 100%);
+    color: #ffffff;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14.5px;
+    font-weight: bold;
+    margin-top: 10px;
+    border: 1px solid #4ade80;
+    text-align: center;
+    line-height: 1.45;
+    width: 100%;
+  }
+
+  .caja-diagnostico {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #e0f2fe;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    margin-top: 8px;
+    line-height: 1.45;
+    width: 100%;
+  }
+
+  .nota-standing {
+    font-size: 12px;
+    color: #fde047;
+    background: rgba(234, 179, 8, 0.12);
+    border: 1px solid rgba(234, 179, 8, 0.35);
+    padding: 6px 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .tabla-puntos-jbg {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+    font-size: 12.5px;
+  }
+
+  .tabla-puntos-jbg th {
+    background: rgba(139, 92, 246, 0.3);
+    color: #e9d5ff;
+    padding: 5px;
+    border: 1px solid rgba(168, 85, 247, 0.3);
+  }
+
+  .tabla-puntos-jbg td {
+    padding: 4px;
+    border: 1px solid rgba(168, 85, 247, 0.25);
+    text-align: center;
+  }
+
+  .tabla-puntos-jbg input {
+    width: 100%;
+    padding: 4px 6px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    border: 1px solid rgba(168, 85, 247, 0.4);
+    border-radius: 4px;
+    text-align: right;
+  }
+
+  .seccion-grafica {
+    width: 100%;
+    margin-top: 10px;
+    border-top: 2px dashed rgba(168, 85, 247, 0.35);
+    padding-top: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .controles-ipr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .tabla-ipr-container {
+    margin-bottom: 18px;
+    max-height: 175px;
+    overflow-y: auto;
+    width: 100%;
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    border-radius: 10px;
+  }
+
+  .tabla-ipr {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 12.5px;
+    color: #f3e8ff;
+  }
+
+  .tabla-ipr th {
+    background-color: rgba(126, 34, 206, 0.65);
+    color: #e9d5ff;
+    padding: 6px;
+    position: sticky;
+    top: 0;
+  }
+
+  .tabla-ipr td { padding: 5px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+
+  .area-grafica {
+    width: 100%;
+    height: 250px;
+    background-color: rgba(10, 4, 20, 0.85);
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    border-radius: 10px;
+    padding: 10px;
+  }
+
+  /* Notificación tipo toast (reemplazo moderno y no bloqueante de alert) */
+  .toast-alerta {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    max-width: 420px;
+    background: linear-gradient(135deg, #991b1b 0%, #450a0a 100%);
+    color: #fee2e2;
+    border: 1px solid #f87171;
+    padding: 12px 18px;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
+    font-size: 13.5px;
+    font-weight: 500;
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(-12px);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .toast-alerta.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  @media (max-width: 820px) {
+    .diapositiva-container {
+      height: 88vh;
+    }
+    .slide {
+      padding: 20px;
+    }
+    .seccion-calculo {
+      flex-direction: column;
+    }
+    .bloque-inputs, .bloque-ecuacion-resultado {
+      width: 100%;
+    }
+    .grid-inputs {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Mensaje de validación no bloqueante -->
+<div id="toastAlerta" class="toast-alerta"></div>
+
+<div class="diapositiva-container">
+
+  <!-- Slide 1: Portada -->
+  <div id="slide1" class="slide activa scrollable">
+    <h1 class="titulo-principal">Productividad de Pozos</h1>
+    <h2 class="subtitulo">Curvas de Comportamiento de Afluencia (IPR)</h2>
+
+    <div class="contenedor-metodo">
+      <label class="label-metodo" for="selectorMetodo">Selecciona el método</label>
+      <select id="selectorMetodo" onchange="navegarMetodo()">
+        <option value="none" selected disabled>Selecciona un método...</option>
+        <option value="estacionario">a) Flujo radial en régimen estacionario</option>
+        <option value="vogel">b) Método de Vogel</option>
+        <option value="vogel_gen">c) Método de Vogel generalizado</option>
+        <option value="standing">d) Método de Standing</option>
+        <option value="jbg">e) Método de Jones, Blount y Glaze</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MÉTODO 1: FLUJO RADIAL EN RÉGIMEN ESTACIONARIO                        -->
+  <!-- ===================================================================== -->
+  <div id="slide2" class="slide oculta scrollable">
+    <h1 class="titulo-slide">a) Flujo Radial en Régimen Estacionario</h1>
+    <h2 class="instruccion">Selecciona la ecuación según los datos disponibles:</h2>
+
+    <div class="contenedor-ecuaciones">
+      <div class="recuadro-ecuacion" onclick="irASlide(3)">
+        <span class="titulo-ecuacion-card">1. Ecuación operativa / fenomenológica</span>
+        <div class="formula">
+          <span><b>J<sup>*</sup> =</b></span>
+          <div class="fraccion">
+            <span class="numerador">q<sub>o</sub></span>
+            <span class="denominador">p<sub>e</sub> - p<sub>wf</sub></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="recuadro-ecuacion" onclick="irASlide(4)">
+        <span class="titulo-ecuacion-card">2. Ecuación con propiedades petrofísicas</span>
+        <div class="formula">
+          <span><b>J<sup>*</sup> =</b></span>
+          <div class="fraccion">
+            <span class="numerador">h · k<sub>o</sub></span>
+            <span class="denominador">141.2 · B<sub>o</sub> · μ<sub>o</sub> · [ln(r<sub>e</sub>/r<sub>w</sub>) + S]</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="btn-volver abs-bottom" onclick="volverAPortada()">⬅ Volver</button>
+  </div>
+
+  <!-- Slide 3: Estacionario Ecuación 1 -->
+  <div id="slide3" class="slide oculta scrollable">
+    <h1 class="titulo-slide">Ecuación operativa / fenomenológica</h1>
+    <div class="layout-vertical">
+      <div class="seccion-calculo">
+        <div class="bloque-inputs">
+          <div class="variable-bloque">
+            <label>Gasto de aceite de prueba (q<sub>o</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">q<sub>o</sub> =</span><input type="number" id="est1_qo" step="any"><span class="unidad">[stb/d]</span></div>
+          </div>
+          <div class="variable-bloque">
+            <label>Presión estática en la frontera (p<sub>e</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">p<sub>e</sub> =</span><input type="number" id="est1_pe" step="any"><span class="unidad">[psia]</span></div>
+          </div>
+          <div class="variable-bloque">
+            <label>Presión de fondo fluyente de prueba (p<sub>wf</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">p<sub>wf</sub> =</span><input type="number" id="est1_pwf" step="any"><span class="unidad">[psia]</span></div>
+          </div>
+        </div>
+
+        <div class="bloque-ecuacion-resultado">
+          <div class="formula caja-dinamica">
+            <span>J<sup>*</sup> =</span>
+            <div class="fraccion">
+              <span class="numerador">q<sub>o</sub></span>
+              <span class="denominador">p<sub>e</sub> - p<sub>wf</sub></span>
+            </div>
+          </div>
+          <button class="btn-calcular" onclick="calcularEstacionario1()">Calcular J*</button>
+          <div id="res_box_est1" class="resultado-verde oculta">J* = <span id="res_est1"></span> [stb/d/psi]</div>
+        </div>
+      </div>
+
+      <div id="ipr_sec_est1" class="seccion-grafica oculta">
+        <h2 class="titulo-slide" style="border: none; font-size: 18px;">Comportamiento de Afluencia (IPR)</h2>
+        <div class="controles-ipr">
+          <div class="input-linea">
+            <label style="color: #d8b4fe; font-size: 14px; margin-right: 8px;">Paso de presión (Δp):</label>
+            <input type="number" id="paso_est1" value="100" min="1" step="any"><span class="unidad">[psia]</span>
+          </div>
+          <button class="btn-calcular" onclick="generarTablaEstacionario('est1')">Generar Tabla IPR</button>
+          <button id="btn_graf_est1" class="btn-calcular btn-secundario" onclick="generarGraficaIPR('est1', 'Curva IPR - Régimen Estacionario (Operativa)')">Generar Gráfica IPR</button>
+        </div>
+
+        <div id="wrap_tabla_est1" class="tabla-ipr-container oculta">
+          <table class="tabla-ipr" id="tabla_est1">
+            <thead><tr><th>Punto</th><th>Presión de fondo P<sub>wf</sub> [psia]</th><th>Gasto de aceite q<sub>o</sub> [stb/d]</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="wrap_graf_est1" class="area-grafica oculta"><canvas id="canvas_est1"></canvas></div>
+      </div>
+
+      <button class="btn-volver" style="margin-top: 25px;" onclick="irASlide(2)">⬅ Volver a ecuaciones</button>
+    </div>
+  </div>
+
+  <!-- Slide 4: Estacionario Ecuación 2 -->
+  <div id="slide4" class="slide oculta scrollable">
+    <h1 class="titulo-slide">Ecuación con propiedades petrofísicas</h1>
+    <div class="layout-vertical">
+      <div class="seccion-calculo">
+        <div class="bloque-inputs">
+          <div class="grid-inputs">
+            <div class="variable-bloque">
+              <label>Espesor neto (h)</label>
+              <div class="input-linea"><span class="simbolo-var">h =</span><input type="number" id="est2_h" step="any"><span class="unidad">[ft]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Permeabilidad efectiva (k<sub>o</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">k<sub>o</sub> =</span><input type="number" id="est2_ko" step="any"><span class="unidad">[mD]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Factor de volumen (B<sub>o</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">B<sub>o</sub> =</span><input type="number" id="est2_bo" step="any"><span class="unidad">[rb/stb]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Viscosidad del aceite (μ<sub>o</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">μ<sub>o</sub> =</span><input type="number" id="est2_muo" step="any"><span class="unidad">[cp]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Radio de drene (r<sub>e</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">r<sub>e</sub> =</span><input type="number" id="est2_re" step="any"><span class="unidad">[ft]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Radio del pozo (r<sub>w</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">r<sub>w</sub> =</span><input type="number" id="est2_rw" step="any"><span class="unidad">[ft]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Factor de daño (S)</label>
+              <div class="input-linea"><span class="simbolo-var">S =</span><input type="number" id="est2_s" value="0" step="any"><span class="unidad">[adim]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Presión estática (p<sub>e</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">p<sub>e</sub> =</span><input type="number" id="est2_pe" step="any"><span class="unidad">[psia]</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bloque-ecuacion-resultado">
+          <div class="formula caja-dinamica" style="font-size: 14.5px;">
+            <span>J<sup>*</sup> =</span>
+            <div class="fraccion">
+              <span class="numerador">h · k<sub>o</sub></span>
+              <span class="denominador">141.2 · B<sub>o</sub> · μ<sub>o</sub> · [ln(r<sub>e</sub>/r<sub>w</sub>) + S]</span>
+            </div>
+          </div>
+          <button class="btn-calcular" onclick="calcularEstacionario2()">Calcular J*</button>
+          <div id="res_box_est2" class="resultado-verde oculta">J* = <span id="res_est2"></span> [stb/d/psi]</div>
+        </div>
+      </div>
+
+      <div id="ipr_sec_est2" class="seccion-grafica oculta">
+        <h2 class="titulo-slide" style="border: none; font-size: 18px;">Comportamiento de Afluencia (IPR)</h2>
+        <div class="controles-ipr">
+          <div class="input-linea">
+            <label style="color: #d8b4fe; font-size: 14px; margin-right: 8px;">Paso de presión (Δp):</label>
+            <input type="number" id="paso_est2" value="100" min="1" step="any"><span class="unidad">[psia]</span>
+          </div>
+          <button class="btn-calcular" onclick="generarTablaEstacionario('est2')">Generar Tabla IPR</button>
+          <button id="btn_graf_est2" class="btn-calcular btn-secundario" onclick="generarGraficaIPR('est2', 'Curva IPR - Régimen Estacionario (Petrofísica)')">Generar Gráfica IPR</button>
+        </div>
+
+        <div id="wrap_tabla_est2" class="tabla-ipr-container oculta">
+          <table class="tabla-ipr" id="tabla_est2">
+            <thead><tr><th>Punto</th><th>Presión de fondo P<sub>wf</sub> [psia]</th><th>Gasto de aceite q<sub>o</sub> [stb/d]</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="wrap_graf_est2" class="area-grafica oculta"><canvas id="canvas_est2"></canvas></div>
+      </div>
+
+      <button class="btn-volver" style="margin-top: 25px;" onclick="irASlide(2)">⬅ Volver a ecuaciones</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MÉTODO 2: CORRELACIÓN DE VOGEL                                        -->
+  <!-- ===================================================================== -->
+  <div id="slide5" class="slide oculta scrollable">
+    <h1 class="titulo-slide">b) Método de Vogel</h1>
+    <h2 class="instruccion">Selecciona la ecuación de Vogel que deseas utilizar:</h2>
+
+    <div class="contenedor-ecuaciones">
+      <div class="recuadro-ecuacion" onclick="irASlide(6)">
+        <span class="titulo-ecuacion-card">1. Ecuación de Gasto</span>
+        <div class="formula">
+          <div class="fraccion">
+            <span class="numerador">q<sub>o</sub></span>
+            <span class="denominador">q<sub>omax</sub></span>
+          </div>
+          <span><b>= 1 - 0.2(p<sub>wf</sub> / p̄<sub>R</sub>) - 0.8(p<sub>wf</sub> / p̄<sub>R</sub>)<sup>2</sup></b></span>
+        </div>
+      </div>
+
+      <div class="recuadro-ecuacion" onclick="irASlide(7)">
+        <span class="titulo-ecuacion-card">2. Ecuación de Presión Fluyente</span>
+        <div class="formula">
+          <span><b>p<sub>wf</sub> = 0.125 · p̄<sub>R</sub> · [ -1 + √( 81 - 80(q<sub>o</sub> / q<sub>omax</sub>) ) ]</b></span>
+        </div>
+      </div>
+    </div>
+    <button class="btn-volver abs-bottom" onclick="volverAPortada()">⬅ Volver</button>
+  </div>
+
+  <!-- Slide 6: Vogel Ecuación 1 -->
+  <div id="slide6" class="slide oculta scrollable">
+    <h1 class="titulo-slide">Método de Vogel — Ecuación de Gasto</h1>
+    <div class="layout-vertical">
+      <div class="seccion-calculo">
+        <div class="bloque-inputs">
+          <label style="color:#d8b4fe; font-size:13px; margin-bottom:5px; font-weight:600;">¿Qué parámetro deseas calcular?</label>
+          <select id="modo_vogel1" class="selector-interno" onchange="cambiarModoVogel1()">
+            <option value="qmax">Calcular Gasto Máximo (q_omax) a partir de prueba (q_o)</option>
+            <option value="qo">Calcular Gasto (q_o) conociendo el Gasto Máximo (q_omax)</option>
+          </select>
+
+          <div id="bloque_v1_qo" class="variable-bloque">
+            <label>Gasto de prueba (q<sub>o</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">q<sub>o</sub> =</span><input type="number" id="v1_qo" step="any"><span class="unidad">[stb/d]</span></div>
+          </div>
+
+          <div id="bloque_v1_qmax" class="variable-bloque oculta">
+            <label>Gasto máximo / AOF (q<sub>omax</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">q<sub>omax</sub> =</span><input type="number" id="v1_qmax" step="any"><span class="unidad">[stb/d]</span></div>
+          </div>
+
+          <div class="variable-bloque">
+            <label>Presión media del yacimiento (p̄<sub>R</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">p̄<sub>R</sub> =</span><input type="number" id="v1_pr" step="any"><span class="unidad">[psia]</span></div>
+          </div>
+
+          <div class="variable-bloque">
+            <label>Presión de fondo fluyente (p<sub>wf</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">p<sub>wf</sub> =</span><input type="number" id="v1_pwf" step="any"><span class="unidad">[psia]</span></div>
+          </div>
+        </div>
+
+        <div class="bloque-ecuacion-resultado">
+          <div class="formula caja-dinamica" style="font-size: 14.5px;">
+            <div class="fraccion">
+              <span class="numerador">q<sub>o</sub></span>
+              <span class="denominador">q<sub>omax</sub></span>
+            </div>
+            <span>= 1 - 0.2(p<sub>wf</sub> / p̄<sub>R</sub>) - 0.8(p<sub>wf</sub> / p̄<sub>R</sub>)<sup>2</sup></span>
+          </div>
+          <button class="btn-calcular" onclick="calcularVogel1()">Calcular</button>
+          <div id="res_box_v1" class="resultado-verde oculta"><span id="res_v1"></span></div>
+        </div>
+      </div>
+
+      <div id="ipr_sec_v1" class="seccion-grafica oculta">
+        <h2 class="titulo-slide" style="border: none; font-size: 18px;">Comportamiento de Afluencia (IPR - Vogel)</h2>
+        <div class="controles-ipr">
+          <div class="input-linea">
+            <label style="color: #d8b4fe; font-size: 14px; margin-right: 8px;">Paso de presión (Δp):</label>
+            <input type="number" id="paso_v1" value="100" min="1" step="any"><span class="unidad">[psia]</span>
+          </div>
+          <button class="btn-calcular" onclick="generarTablaVogel('v1')">Generar Tabla IPR</button>
+          <button id="btn_graf_v1" class="btn-calcular btn-secundario" onclick="generarGraficaIPR('v1', 'Curva IPR - Método de Vogel')">Generar Gráfica IPR</button>
+        </div>
+
+        <div id="wrap_tabla_v1" class="tabla-ipr-container oculta">
+          <table class="tabla-ipr" id="tabla_v1">
+            <thead><tr><th>Punto</th><th>Presión de fondo P<sub>wf</sub> [psia]</th><th>Gasto de aceite q<sub>o</sub> [stb/d]</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="wrap_graf_v1" class="area-grafica oculta"><canvas id="canvas_v1"></canvas></div>
+      </div>
+
+      <button class="btn-volver" style="margin-top: 25px;" onclick="irASlide(5)">⬅ Volver a ecuaciones</button>
+    </div>
+  </div>
+
+  <!-- Slide 7: Vogel Ecuación 2 -->
+  <div id="slide7" class="slide oculta scrollable">
+    <h1 class="titulo-slide">Método de Vogel — Ecuación de Presión Fluyente</h1>
+    <div class="layout-vertical">
+      <div class="seccion-calculo">
+        <div class="bloque-inputs">
+          <div class="variable-bloque">
+            <label>Gasto objetivo (q<sub>o</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">q<sub>o</sub> =</span><input type="number" id="v2_qo" step="any"><span class="unidad">[stb/d]</span></div>
+          </div>
+          <div class="variable-bloque">
+            <label>Gasto máximo / AOF (q<sub>omax</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">q<sub>omax</sub> =</span><input type="number" id="v2_qmax" step="any"><span class="unidad">[stb/d]</span></div>
+          </div>
+          <div class="variable-bloque">
+            <label>Presión media del yacimiento (p̄<sub>R</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">p̄<sub>R</sub> =</span><input type="number" id="v2_pr" step="any"><span class="unidad">[psia]</span></div>
+          </div>
+        </div>
+
+        <div class="bloque-ecuacion-resultado">
+          <div class="formula caja-dinamica" style="font-size: 14px;">
+            <span>p<sub>wf</sub> = 0.125 · p̄<sub>R</sub> · [ -1 + √( 81 - 80(q<sub>o</sub> / q<sub>omax</sub>) ) ]</span>
+          </div>
+          <button class="btn-calcular" onclick="calcularVogel2()">Calcular p_wf</button>
+          <div id="res_box_v2" class="resultado-verde oculta">p<sub>wf</sub> = <span id="res_v2"></span> [psia]</div>
+        </div>
+      </div>
+
+      <div id="ipr_sec_v2" class="seccion-grafica oculta">
+        <h2 class="titulo-slide" style="border: none; font-size: 18px;">Comportamiento de Afluencia (IPR - Vogel)</h2>
+        <div class="controles-ipr">
+          <div class="input-linea">
+            <label style="color: #d8b4fe; font-size: 14px; margin-right: 8px;">Paso de presión (Δp):</label>
+            <input type="number" id="paso_v2" value="100" min="1" step="any"><span class="unidad">[psia]</span>
+          </div>
+          <button class="btn-calcular" onclick="generarTablaVogel('v2')">Generar Tabla IPR</button>
+          <button id="btn_graf_v2" class="btn-calcular btn-secundario" onclick="generarGraficaIPR('v2', 'Curva IPR - Método de Vogel')">Generar Gráfica IPR</button>
+        </div>
+
+        <div id="wrap_tabla_v2" class="tabla-ipr-container oculta">
+          <table class="tabla-ipr" id="tabla_v2">
+            <thead><tr><th>Punto</th><th>Presión de fondo P<sub>wf</sub> [psia]</th><th>Gasto de aceite q<sub>o</sub> [stb/d]</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="wrap_graf_v2" class="area-grafica oculta"><canvas id="canvas_v2"></canvas></div>
+      </div>
+
+      <button class="btn-volver" style="margin-top: 25px;" onclick="irASlide(5)">⬅ Volver a ecuaciones</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MÉTODO 3: MÉTODO DE STANDING (EFICIENCIA DE FLUJO EF)                 -->
+  <!-- ===================================================================== -->
+  <div id="slide8" class="slide oculta scrollable">
+    <h1 class="titulo-slide">d) Método de Standing</h1>
+    <h2 class="instruccion">Selecciona la formulación de Standing que deseas utilizar:</h2>
+
+    <div class="contenedor-ecuaciones">
+      <div class="recuadro-ecuacion" onclick="irASlide(9)">
+        <span class="titulo-ecuacion-card">1. Formulación mediante Presión de Fondo Fluyente con Daño (p'<sub>wf</sub>)</span>
+        <div class="formula">
+          <div class="fraccion">
+            <span class="numerador">q<sub>o EF</sub></span>
+            <span class="denominador">q<sub>o(max) EF=1</sub></span>
+          </div>
+          <span><b>= 1 - 0.2(p'<sub>wf</sub> / p̄<sub>R</sub>) - 0.8(p'<sub>wf</sub> / p̄<sub>R</sub>)<sup>2</sup></b></span>
+          <span style="font-size: 14px; color: #d8b4fe; margin-left: 10px;">donde &nbsp; p'<sub>wf</sub> = p̄<sub>R</sub> - (p̄<sub>R</sub> - p<sub>wf</sub>) · EF</span>
+        </div>
+      </div>
+
+      <div class="recuadro-ecuacion" onclick="irASlide(10)">
+        <span class="titulo-ecuacion-card">2. Formulación equivalente directa en función de EF</span>
+        <div class="formula">
+          <div class="fraccion">
+            <span class="numerador">q<sub>o EF</sub></span>
+            <span class="denominador">q<sub>o(max) EF=1</sub></span>
+          </div>
+          <span><b>= 1.8 · EF · (1 - p<sub>wf</sub> / p̄<sub>R</sub>) - 0.8 · EF<sup>2</sup> · (1 - p<sub>wf</sub> / p̄<sub>R</sub>)<sup>2</sup></b></span>
+        </div>
+      </div>
+    </div>
+    <button class="btn-volver abs-bottom" onclick="volverAPortada()">⬅ Volver</button>
+  </div>
+
+  <!-- Slide 9: Standing Formulación 1 -->
+  <div id="slide9" class="slide oculta scrollable">
+    <h1 class="titulo-slide">Método de Standing — Formulación con Presión con Daño (p'<sub>wf</sub>)</h1>
+    <div class="layout-vertical">
+      <div class="seccion-calculo">
+        <div class="bloque-inputs">
+          <label style="color:#d8b4fe; font-size:13px; margin-bottom:5px; font-weight:600;">¿Qué deseas determinar?</label>
+          <select id="modo_st1" class="selector-interno" onchange="cambiarModoStanding('st1')">
+            <option value="qmax_ef1">1. Calcular potencial sin daño q_o(max) EF=1 (desde prueba con EF)</option>
+            <option value="qo_ef">2. Calcular gasto q_o EF y gasto máximo q_o(max) EF (conociendo q_o(max) EF=1)</option>
+          </select>
+
+          <div id="bloque_st1_qo" class="variable-bloque">
+            <label>Gasto de prueba (q<sub>o EF</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">q<sub>o EF</sub> =</span><input type="number" id="st1_qo" step="any"><span class="unidad">[stb/d]</span></div>
+          </div>
+
+          <div id="bloque_st1_qmax1" class="variable-bloque oculta">
+            <label>Potencial del pozo sin daño (q<sub>o(max) EF=1</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">q<sub>max1</sub> =</span><input type="number" id="st1_qmax1" step="any"><span class="unidad">[stb/d]</span></div>
+          </div>
+
+          <div class="grid-inputs">
+            <div class="variable-bloque">
+              <label>Presión media (p̄<sub>R</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">p̄<sub>R</sub> =</span><input type="number" id="st1_pr" step="any"><span class="unidad">[psia]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Presión fluyente (p<sub>wf</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">p<sub>wf</sub> =</span><input type="number" id="st1_pwf" step="any"><span class="unidad">[psia]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Eficiencia de flujo (EF)</label>
+              <div class="input-linea"><span class="simbolo-var">EF =</span><input type="number" id="st1_ef" step="any"><span class="unidad">[adim]</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bloque-ecuacion-resultado">
+          <div class="formula caja-dinamica" style="font-size: 13.5px; flex-direction: column; align-items: center;">
+            <span>p'<sub>wf</sub> = p̄<sub>R</sub> - (p̄<sub>R</sub> - p<sub>wf</sub>) · EF</span>
+            <div style="margin-top: 6px; display: flex; align-items: center;">
+              <div class="fraccion">
+                <span class="numerador">q<sub>o EF</sub></span>
+                <span class="denominador">q<sub>o(max) EF=1</sub></span>
+              </div>
+              <span>= 1 - 0.2(p'<sub>wf</sub> / p̄<sub>R</sub>) - 0.8(p'<sub>wf</sub> / p̄<sub>R</sub>)<sup>2</sup></span>
+            </div>
+          </div>
+          <button class="btn-calcular" onclick="calcularStanding1()">Calcular</button>
+          <div id="res_box_st1" class="resultado-verde oculta"><span id="res_st1"></span></div>
+        </div>
+      </div>
+
+      <div id="ipr_sec_st1" class="seccion-grafica oculta">
+        <h2 class="titulo-slide" style="border: none; font-size: 18px;">Comportamiento de Afluencia (IPR - Standing)</h2>
+        <div id="nota_st1" class="nota-standing oculta"></div>
+        <div class="controles-ipr">
+          <div class="input-linea">
+            <label style="color: #d8b4fe; font-size: 13.5px; margin-right: 6px;">EF para curva IPR:</label>
+            <input type="number" id="ef_curva_st1" step="any" style="width: 75px;"><span class="unidad">[adim]</span>
+          </div>
+          <div class="input-linea">
+            <label style="color: #d8b4fe; font-size: 13.5px; margin-right: 6px;">Paso de presión (Δp):</label>
+            <input type="number" id="paso_st1" value="100" min="1" step="any" style="width: 80px;"><span class="unidad">[psia]</span>
+          </div>
+          <button class="btn-calcular" onclick="generarTablaStanding('st1')">Generar Tabla IPR</button>
+          <button id="btn_graf_st1" class="btn-calcular btn-secundario" onclick="generarGraficaIPR('st1', 'Curva IPR - Método de Standing')">Generar Gráfica IPR</button>
+        </div>
+
+        <div id="wrap_tabla_st1" class="tabla-ipr-container oculta">
+          <table class="tabla-ipr" id="tabla_st1">
+            <thead><tr><th>Punto</th><th>Presión P<sub>wf</sub> [psia]</th><th>Presión con daño p'<sub>wf</sub> [psia]</th><th>Gasto q<sub>o EF</sub> [stb/d]</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="wrap_graf_st1" class="area-grafica oculta"><canvas id="canvas_st1"></canvas></div>
+      </div>
+
+      <button class="btn-volver" style="margin-top: 25px;" onclick="irASlide(8)">⬅ Volver a ecuaciones</button>
+    </div>
+  </div>
+
+  <!-- Slide 10: Standing Formulación 2 -->
+  <div id="slide10" class="slide oculta scrollable">
+    <h1 class="titulo-slide">Método de Standing — Formulación Directa en Función de EF</h1>
+    <div class="layout-vertical">
+      <div class="seccion-calculo">
+        <div class="bloque-inputs">
+          <label style="color:#d8b4fe; font-size:13px; margin-bottom:5px; font-weight:600;">¿Qué deseas determinar?</label>
+          <select id="modo_st2" class="selector-interno" onchange="cambiarModoStanding('st2')">
+            <option value="qmax_ef1">1. Calcular potencial sin daño q_o(max) EF=1 (desde prueba con EF)</option>
+            <option value="qo_ef">2. Calcular gasto q_o EF y gasto máximo q_o(max) EF (conociendo q_o(max) EF=1)</option>
+          </select>
+
+          <div id="bloque_st2_qo" class="variable-bloque">
+            <label>Gasto de prueba (q<sub>o EF</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">q<sub>o EF</sub> =</span><input type="number" id="st2_qo" step="any"><span class="unidad">[stb/d]</span></div>
+          </div>
+
+          <div id="bloque_st2_qmax1" class="variable-bloque oculta">
+            <label>Potencial del pozo sin daño (q<sub>o(max) EF=1</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">q<sub>max1</sub> =</span><input type="number" id="st2_qmax1" step="any"><span class="unidad">[stb/d]</span></div>
+          </div>
+
+          <div class="grid-inputs">
+            <div class="variable-bloque">
+              <label>Presión media (p̄<sub>R</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">p̄<sub>R</sub> =</span><input type="number" id="st2_pr" step="any"><span class="unidad">[psia]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Presión fluyente (p<sub>wf</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">p<sub>wf</sub> =</span><input type="number" id="st2_pwf" step="any"><span class="unidad">[psia]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Eficiencia de flujo (EF)</label>
+              <div class="input-linea"><span class="simbolo-var">EF =</span><input type="number" id="st2_ef" step="any"><span class="unidad">[adim]</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bloque-ecuacion-resultado">
+          <div class="formula caja-dinamica" style="font-size: 13px;">
+            <div class="fraccion">
+              <span class="numerador">q<sub>o EF</sub></span>
+              <span class="denominador">q<sub>o(max) EF=1</sub></span>
+            </div>
+            <span>= 1.8·EF·(1 - p<sub>wf</sub>/p̄<sub>R</sub>) - 0.8·EF<sup>2</sup>·(1 - p<sub>wf</sub>/p̄<sub>R</sub>)<sup>2</sup></span>
+          </div>
+          <button class="btn-calcular" onclick="calcularStanding2()">Calcular</button>
+          <div id="res_box_st2" class="resultado-verde oculta"><span id="res_st2"></span></div>
+        </div>
+      </div>
+
+      <div id="ipr_sec_st2" class="seccion-grafica oculta">
+        <h2 class="titulo-slide" style="border: none; font-size: 18px;">Comportamiento de Afluencia (IPR - Standing)</h2>
+        <div id="nota_st2" class="nota-standing oculta"></div>
+        <div class="controles-ipr">
+          <div class="input-linea">
+            <label style="color: #d8b4fe; font-size: 13.5px; margin-right: 6px;">EF para curva IPR:</label>
+            <input type="number" id="ef_curva_st2" step="any" style="width: 75px;"><span class="unidad">[adim]</span>
+          </div>
+          <div class="input-linea">
+            <label style="color: #d8b4fe; font-size: 13.5px; margin-right: 6px;">Paso de presión (Δp):</label>
+            <input type="number" id="paso_st2" value="100" min="1" step="any" style="width: 80px;"><span class="unidad">[psia]</span>
+          </div>
+          <button class="btn-calcular" onclick="generarTablaStanding('st2')">Generar Tabla IPR</button>
+          <button id="btn_graf_st2" class="btn-calcular btn-secundario" onclick="generarGraficaIPR('st2', 'Curva IPR - Método de Standing')">Generar Gráfica IPR</button>
+        </div>
+
+        <div id="wrap_tabla_st2" class="tabla-ipr-container oculta">
+          <table class="tabla-ipr" id="tabla_st2">
+            <thead><tr><th>Punto</th><th>Presión P<sub>wf</sub> [psia]</th><th>Presión con daño p'<sub>wf</sub> [psia]</th><th>Gasto q<sub>o EF</sub> [stb/d]</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="wrap_graf_st2" class="area-grafica oculta"><canvas id="canvas_st2"></canvas></div>
+      </div>
+
+      <button class="btn-volver" style="margin-top: 25px;" onclick="irASlide(8)">⬅ Volver a ecuaciones</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MÉTODO 4: MÉTODO DE JONES, BLOUNT Y GLAZE (JBG - FLUJO NO DARCIANO)   -->
+  <!-- ===================================================================== -->
+  <div id="slide11" class="slide oculta scrollable">
+    <h1 class="titulo-slide">e) Método de Jones, Blount y Glaze</h1>
+    <h2 class="instruccion">Selecciona el procedimiento de cálculo según los datos disponibles:</h2>
+
+    <div class="contenedor-ecuaciones">
+      <div class="recuadro-ecuacion" onclick="irASlide(12)">
+        <span class="titulo-ecuacion-card">1. A partir de Prueba Presión-Producción Multipunto (Ajuste Lineal)</span>
+        <div class="formula">
+          <div class="fraccion">
+            <span class="numerador">p̄<sub>R</sub> - p<sub>wf</sub></span>
+            <span class="denominador">q<sub>o</sub></span>
+          </div>
+          <span><b>= a · q<sub>o</sub> + b</b></span>
+          <span style="font-size: 14px; color: #d8b4fe; margin-left: 10px;">donde &nbsp; p̄<sub>R</sub> = a·(q<sub>o(max)</sub>)<sup>2</sup> + b·q<sub>o(max)</sub> &nbsp;|&nbsp; b' = b + a·q<sub>o(max)</sub></span>
+        </div>
+      </div>
+
+      <div class="recuadro-ecuacion" onclick="irASlide(13)">
+        <span class="titulo-ecuacion-card">2. A partir de Propiedades Petrofísicas y del Fluido (Forchheimer)</span>
+        <div class="formula" style="font-size: 15px;">
+          <span><b>p̄<sub>R</sub> - p<sub>wf</sub> = a·q<sub>o</sub><sup>2</sup> + b·q<sub>o</sub></b></span>
+          <span style="margin-left: 8px;">con &nbsp; a =</span>
+          <div class="fraccion">
+            <span class="numerador">9.08×10<sup>-13</sup> · β · ρ<sub>o</sub> · B<sub>o</sub><sup>2</sup></span>
+            <span class="denominador">4 · π<sup>2</sup> · h<sub>p</sub><sup>2</sup> · r<sub>w</sub></span>
+          </div>
+          <span>&nbsp; y &nbsp; b =</span>
+          <div class="fraccion">
+            <span class="numerador">μ<sub>o</sub> · B<sub>o</sub> · [ln(r<sub>e</sub>/r<sub>w</sub>) - 3/4 + s]</span>
+            <span class="denominador">0.00708 · k · h</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="btn-volver abs-bottom" onclick="volverAPortada()">⬅ Volver</button>
+  </div>
+
+  <!-- Slide 12: JBG Ecuación 1 (Prueba Multipunto) -->
+  <div id="slide12" class="slide oculta scrollable">
+    <h1 class="titulo-slide">Método de Jones, Blount y Glaze — Prueba Multipunto</h1>
+    <div class="layout-vertical">
+      <div class="seccion-calculo">
+        <div class="bloque-inputs">
+          <div class="variable-bloque">
+            <label>Presión media del yacimiento (p̄<sub>R</sub> o p<sub>ws</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">p̄<sub>R</sub> =</span><input type="number" id="jbg1_pr" step="any"><span class="unidad">[psia]</span></div>
+          </div>
+
+          <div class="variable-bloque">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label style="margin:0;">Datos de prueba (mínimo 2 puntos):</label>
+              <div>
+                <button type="button" class="btn-calcular btn-mini" onclick="agregarFilaJBG()">+ Punto</button>
+                <button type="button" class="btn-calcular btn-mini btn-secundario" onclick="quitarFilaJBG()">- Punto</button>
+              </div>
+            </div>
+            <table class="tabla-puntos-jbg" id="tabla_puntos_jbg1">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Gasto q<sub>o</sub> [stb/d]</th>
+                  <th>Presión P<sub>wf</sub> [psia]</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td><input type="number" class="jbg-qo" step="any" placeholder="ej. 500"></td>
+                  <td><input type="number" class="jbg-pwf" step="any" placeholder="ej. 2800"></td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td><input type="number" class="jbg-qo" step="any" placeholder="ej. 1000"></td>
+                  <td><input type="number" class="jbg-pwf" step="any" placeholder="ej. 2450"></td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td><input type="number" class="jbg-qo" step="any" placeholder="ej. 1500"></td>
+                  <td><input type="number" class="jbg-pwf" step="any" placeholder="ej. 2000"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bloque-ecuacion-resultado">
+          <div class="formula caja-dinamica" style="font-size: 14px; flex-direction: column; align-items: center;">
+            <div style="display:flex; align-items:center;">
+              <div class="fraccion">
+                <span class="numerador">p̄<sub>R</sub> - p<sub>wf</sub></span>
+                <span class="denominador">q<sub>o</sub></span>
+              </div>
+              <span>= a · q<sub>o</sub> + b</span>
+            </div>
+            <span style="margin-top: 5px; font-size: 13.5px;">p̄<sub>R</sub> = a(q<sub>o(max)</sub>)<sup>2</sup> + b(q<sub>o(max)</sub>) &nbsp;|&nbsp; b' = b + a·q<sub>o(max)</sub></span>
+          </div>
+          <button class="btn-calcular" onclick="calcularJBG1()">Calcular a, b, q_o(max) y Diagnóstico</button>
+          <div id="res_box_jbg1" class="resultado-verde oculta"><span id="res_jbg1"></span></div>
+          <div id="diag_box_jbg1" class="caja-diagnostico oculta"></div>
+        </div>
+      </div>
+
+      <div id="ipr_sec_jbg1" class="seccion-grafica oculta">
+        <h2 class="titulo-slide" style="border: none; font-size: 18px;">Comportamiento de Afluencia (IPR - JBG)</h2>
+        <div class="controles-ipr">
+          <div class="input-linea">
+            <label style="color: #d8b4fe; font-size: 14px; margin-right: 8px;">Paso de presión (Δp):</label>
+            <input type="number" id="paso_jbg1" value="100" min="1" step="any"><span class="unidad">[psia]</span>
+          </div>
+          <button class="btn-calcular" onclick="generarTablaJBG('jbg1')">Generar Tabla IPR</button>
+          <button id="btn_graf_jbg1" class="btn-calcular btn-secundario" onclick="generarGraficaIPR('jbg1', 'Curva IPR - Método de Jones, Blount y Glaze')">Generar Gráfica IPR</button>
+        </div>
+
+        <div id="wrap_tabla_jbg1" class="tabla-ipr-container oculta">
+          <table class="tabla-ipr" id="tabla_jbg1">
+            <thead><tr><th>Punto</th><th>Presión P<sub>wf</sub> [psia]</th><th>Gasto q<sub>o</sub> [stb/d]</th><th>ΔP Darciano (b·q<sub>o</sub>) [psi]</th><th>ΔP No Darciano (a·q<sub>o</sub><sup>2</sup>) [psi]</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="wrap_graf_jbg1" class="area-grafica oculta"><canvas id="canvas_jbg1"></canvas></div>
+      </div>
+
+      <button class="btn-volver" style="margin-top: 25px;" onclick="irASlide(11)">⬅ Volver a ecuaciones</button>
+    </div>
+  </div>
+
+  <!-- Slide 13: JBG Ecuación 2 (Propiedades Petrofísicas) -->
+  <div id="slide13" class="slide oculta scrollable">
+    <h1 class="titulo-slide">Método de Jones, Blount y Glaze — Propiedades Petrofísicas</h1>
+    <div class="layout-vertical">
+      <div class="seccion-calculo">
+        <div class="bloque-inputs">
+          <div class="grid-inputs">
+            <div class="variable-bloque">
+              <label>Presión media (p̄<sub>R</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">p̄<sub>R</sub> =</span><input type="number" id="jbg2_pr" step="any"><span class="unidad">[psia]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Permeabilidad (k)</label>
+              <div class="input-linea"><span class="simbolo-var">k =</span><input type="number" id="jbg2_k" step="any"><span class="unidad">[mD]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Espesor neto (h)</label>
+              <div class="input-linea"><span class="simbolo-var">h =</span><input type="number" id="jbg2_h" step="any"><span class="unidad">[ft]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Intervalo disparado (h<sub>p</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">h<sub>p</sub> =</span><input type="number" id="jbg2_hp" step="any"><span class="unidad">[ft]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Coef. velocidad (β)</label>
+              <div class="input-linea"><span class="simbolo-var">β =</span><input type="number" id="jbg2_beta" step="any"><span class="unidad">[1/ft]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Densidad aceite (ρ<sub>o</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">ρ<sub>o</sub> =</span><input type="number" id="jbg2_rho" step="any"><span class="unidad">[lbm/ft³]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Factor volumen (B<sub>o</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">B<sub>o</sub> =</span><input type="number" id="jbg2_bo" step="any"><span class="unidad">[rb/stb]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Viscosidad (μ<sub>o</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">μ<sub>o</sub> =</span><input type="number" id="jbg2_muo" step="any"><span class="unidad">[cp]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Radio de drene (r<sub>e</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">r<sub>e</sub> =</span><input type="number" id="jbg2_re" step="any"><span class="unidad">[ft]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Radio del pozo (r<sub>w</sub>)</label>
+              <div class="input-linea"><span class="simbolo-var">r<sub>w</sub> =</span><input type="number" id="jbg2_rw" step="any"><span class="unidad">[ft]</span></div>
+            </div>
+            <div class="variable-bloque">
+              <label>Factor de daño (s)</label>
+              <div class="input-linea"><span class="simbolo-var">s =</span><input type="number" id="jbg2_s" value="0" step="any"><span class="unidad">[adim]</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bloque-ecuacion-resultado">
+          <div class="formula caja-dinamica" style="font-size: 13px; flex-direction: column; align-items: center;">
+            <span>p̄<sub>R</sub> - p<sub>wf</sub> = a·q<sub>o</sub><sup>2</sup> + b·q<sub>o</sub></span>
+            <div style="margin-top: 6px; display: flex; align-items: center;">
+              <span>a =</span>
+              <div class="fraccion">
+                <span class="numerador">9.08×10<sup>-13</sup> β ρ<sub>o</sub> B<sub>o</sub><sup>2</sup></span>
+                <span class="denominador">4 π<sup>2</sup> h<sub>p</sub><sup>2</sup> r<sub>w</sub></span>
+              </div>
+              <span>&nbsp; b =</span>
+              <div class="fraccion">
+                <span class="numerador">μ<sub>o</sub> B<sub>o</sub> [ln(r<sub>e</sub>/r<sub>w</sub>) - 3/4 + s]</span>
+                <span class="denominador">0.00708 k h</span>
+              </div>
+            </div>
+          </div>
+          <button class="btn-calcular" onclick="calcularJBG2()">Calcular a, b, q_o(max) y Diagnóstico</button>
+          <div id="res_box_jbg2" class="resultado-verde oculta"><span id="res_jbg2"></span></div>
+          <div id="diag_box_jbg2" class="caja-diagnostico oculta"></div>
+        </div>
+      </div>
+
+      <div id="ipr_sec_jbg2" class="seccion-grafica oculta">
+        <h2 class="titulo-slide" style="border: none; font-size: 18px;">Comportamiento de Afluencia (IPR - JBG)</h2>
+        <div class="controles-ipr">
+          <div class="input-linea">
+            <label style="color: #d8b4fe; font-size: 14px; margin-right: 8px;">Paso de presión (Δp):</label>
+            <input type="number" id="paso_jbg2" value="100" min="1" step="any"><span class="unidad">[psia]</span>
+          </div>
+          <button class="btn-calcular" onclick="generarTablaJBG('jbg2')">Generar Tabla IPR</button>
+          <button id="btn_graf_jbg2" class="btn-calcular btn-secundario" onclick="generarGraficaIPR('jbg2', 'Curva IPR - Método de Jones, Blount y Glaze')">Generar Gráfica IPR</button>
+        </div>
+
+        <div id="wrap_tabla_jbg2" class="tabla-ipr-container oculta">
+          <table class="tabla-ipr" id="tabla_jbg2">
+            <thead><tr><th>Punto</th><th>Presión P<sub>wf</sub> [psia]</th><th>Gasto q<sub>o</sub> [stb/d]</th><th>ΔP Darciano (b·q<sub>o</sub>) [psi]</th><th>ΔP No Darciano (a·q<sub>o</sub><sup>2</sup>) [psi]</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="wrap_graf_jbg2" class="area-grafica oculta"><canvas id="canvas_jbg2"></canvas></div>
+      </div>
+
+      <button class="btn-volver" style="margin-top: 25px;" onclick="irASlide(11)">⬅ Volver a ecuaciones</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MÉTODO 5: MÉTODO DE VOGEL GENERALIZADO                                -->
+  <!-- ===================================================================== -->
+  <div id="slide14" class="slide oculta scrollable">
+    <h1 class="titulo-slide">c) Método de Vogel generalizado</h1>
+    <h2 class="instruccion">La aplicación de este método depende si la prueba de producción se tomó arriba o debajo de la presión de saturación:</h2>
+
+    <div class="contenedor-ecuaciones">
+      <div class="recuadro-ecuacion" onclick="irASlide(15)">
+        <span class="titulo-ecuacion-card">Caso A (prueba de producción con p<sub>wf</sub> ≥ p<sub>b</sub>)</span>
+        <div class="formula" style="font-size: 15px;">
+          <span><b>J =</b></span>
+          <div class="fraccion">
+            <span class="numerador">q<sub>o</sub></span>
+            <span class="denominador">p̄<sub>R</sub> - p<sub>wf</sub></span>
+          </div>
+          <span>&nbsp;|&nbsp; <b>q<sub>b</sub> = J(p̄<sub>R</sub> - p<sub>b</sub>)</b> &nbsp;|&nbsp; <b>q<sub>c</sub> =</b></span>
+          <div class="fraccion">
+            <span class="numerador">q<sub>b</sub> · p<sub>b</sub></span>
+            <span class="denominador">1.8(p̄<sub>R</sub> - p<sub>b</sub>)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="recuadro-ecuacion" onclick="irASlide(16)">
+        <span class="titulo-ecuacion-card">Caso B (prueba de producción con p<sub>wf</sub> &lt; p<sub>b</sub>)</span>
+        <div class="formula" style="font-size: 14.5px;">
+          <span><b>q<sub>c</sub> =</b></span>
+          <div class="fraccion">
+            <span class="numerador">q<sub>o</sub></span>
+            <span class="denominador">1.8(p<sub>ws</sub>/p<sub>b</sub>) - 0.8 - 0.2(p<sub>wf</sub>/p<sub>b</sub>) - 0.8(p<sub>wf</sub>/p<sub>b</sub>)<sup>2</sup></span>
+          </div>
+          <span>&nbsp;|&nbsp; <b>q<sub>b</sub> =</b></span>
+          <div class="fraccion">
+            <span class="numerador">q<sub>c</sub> · 1.8(p̄<sub>R</sub> - p<sub>b</sub>)</span>
+            <span class="denominador">p<sub>b</sub></span>
+          </div>
+          <span>&nbsp;|&nbsp; <b>J =</b></span>
+          <div class="fraccion">
+            <span class="numerador">q<sub>b</sub></span>
+            <span class="denominador">p̄<sub>R</sub> - p<sub>b</sub></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="btn-volver abs-bottom" onclick="volverAPortada()">⬅ Volver</button>
+  </div>
+
+  <!-- Slide 15: Vogel Generalizado - Caso A (pwf >= pb) -->
+  <div id="slide15" class="slide oculta scrollable">
+    <h1 class="titulo-slide">Método de Vogel generalizado — Caso A (prueba con p<sub>wf</sub> ≥ p<sub>b</sub>)</h1>
+    <div class="layout-vertical">
+      <div class="seccion-calculo">
+        <div class="bloque-inputs">
+          <div class="variable-bloque">
+            <label>Gasto de prueba (q<sub>o</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">q<sub>o</sub> =</span><input type="number" id="vgA_qo" step="any"><span class="unidad">[stb/d]</span></div>
+          </div>
+          <div class="variable-bloque">
+            <label>Presión media del yacimiento (p̄<sub>R</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">p̄<sub>R</sub> =</span><input type="number" id="vgA_pr" step="any"><span class="unidad">[psia]</span></div>
+          </div>
+          <div class="variable-bloque">
+            <label>Presión de saturación o burbuja (p<sub>b</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">p<sub>b</sub> =</span><input type="number" id="vgA_pb" step="any"><span class="unidad">[psia]</span></div>
+          </div>
+          <div class="variable-bloque">
+            <label>Presión de fondo fluyente de prueba (p<sub>wf</sub> ≥ p<sub>b</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">p<sub>wf</sub> =</span><input type="number" id="vgA_pwf" step="any"><span class="unidad">[psia]</span></div>
+          </div>
+        </div>
+
+        <div class="bloque-ecuacion-resultado">
+          <div class="formula caja-dinamica" style="font-size: 13.5px; flex-direction: column; align-items: center;">
+            <div style="display:flex; align-items:center; flex-wrap:wrap; justify-content:center;">
+              <span>J =</span>
+              <div class="fraccion">
+                <span class="numerador">q<sub>o</sub></span>
+                <span class="denominador">p̄<sub>R</sub> - p<sub>wf</sub></span>
+              </div>
+              <span>&nbsp;|&nbsp; q<sub>b</sub> = J(p̄<sub>R</sub> - p<sub>b</sub>)</span>
+            </div>
+            <div style="margin-top: 6px; display:flex; align-items:center; flex-wrap:wrap; justify-content:center;">
+              <span>q<sub>c</sub> =</span>
+              <div class="fraccion">
+                <span class="numerador">q<sub>b</sub> · p<sub>b</sub></span>
+                <span class="denominador">1.8(p̄<sub>R</sub> - p<sub>b</sub>)</span>
+              </div>
+              <span>&nbsp;|&nbsp; q<sub>omax</sub> = q<sub>b</sub> + q<sub>c</sub></span>
+            </div>
+          </div>
+          <button class="btn-calcular" onclick="calcularVogelGenA()">Calcular J, q<sub>b</sub>, q<sub>c</sub> y q<sub>omax</sub></button>
+          <div id="res_box_vgA" class="resultado-verde oculta"><span id="res_vgA"></span></div>
+        </div>
+      </div>
+
+      <!-- Sección IPR: Tabla siempre arriba, Gráfica siempre abajo -->
+      <div id="ipr_sec_vgA" class="seccion-grafica oculta">
+        <h2 class="titulo-slide" style="border: none; font-size: 18px;">Comportamiento de Afluencia (IPR - Vogel Generalizado Caso A)</h2>
+        <div class="controles-ipr">
+          <div class="input-linea">
+            <label style="color: #d8b4fe; font-size: 14px; margin-right: 8px;">Paso de presión (Δp):</label>
+            <input type="number" id="paso_vgA" value="100" min="1" step="any"><span class="unidad">[psia]</span>
+          </div>
+          <button class="btn-calcular" onclick="generarTablaVogelGen('vgA')">Generar Tabla IPR</button>
+          <button id="btn_graf_vgA" class="btn-calcular btn-secundario" onclick="generarGraficaIPR('vgA', 'Curva IPR - Vogel Generalizado (Caso A)')">Generar Gráfica IPR</button>
+        </div>
+
+        <div id="wrap_tabla_vgA" class="tabla-ipr-container oculta">
+          <table class="tabla-ipr" id="tabla_vgA">
+            <thead><tr><th>Punto</th><th>Presión P<sub>wf</sub> [psia]</th><th>Gasto de aceite q<sub>o</sub> [stb/d]</th><th>Régimen de Flujo</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="wrap_graf_vgA" class="area-grafica oculta"><canvas id="canvas_vgA"></canvas></div>
+      </div>
+
+      <button class="btn-volver" style="margin-top: 25px;" onclick="irASlide(14)">⬅ Volver a casos</button>
+    </div>
+  </div>
+
+  <!-- Slide 16: Vogel Generalizado - Caso B (pwf < pb) -->
+  <div id="slide16" class="slide oculta scrollable">
+    <h1 class="titulo-slide">Método de Vogel generalizado — Caso B (prueba con p<sub>wf</sub> &lt; p<sub>b</sub>)</h1>
+    <div class="layout-vertical">
+      <div class="seccion-calculo">
+        <div class="bloque-inputs">
+          <div class="variable-bloque">
+            <label>Gasto de prueba (q<sub>o</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">q<sub>o</sub> =</span><input type="number" id="vgB_qo" step="any"><span class="unidad">[stb/d]</span></div>
+          </div>
+          <div class="variable-bloque">
+            <label>Presión media del yacimiento (p̄<sub>R</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">p̄<sub>R</sub> =</span><input type="number" id="vgB_pr" step="any"><span class="unidad">[psia]</span></div>
+          </div>
+          <div class="variable-bloque">
+            <label>Presión de saturación o burbuja (p<sub>b</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">p<sub>b</sub> =</span><input type="number" id="vgB_pb" step="any"><span class="unidad">[psia]</span></div>
+          </div>
+          <div class="variable-bloque">
+            <label>Presión de fondo fluyente de prueba (p<sub>wf</sub> &lt; p<sub>b</sub>)</label>
+            <div class="input-linea"><span class="simbolo-var">p<sub>wf</sub> =</span><input type="number" id="vgB_pwf" step="any"><span class="unidad">[psia]</span></div>
+          </div>
+        </div>
+
+        <div class="bloque-ecuacion-resultado">
+          <div class="formula caja-dinamica" style="font-size: 13px; flex-direction: column; align-items: center;">
+            <div style="display:flex; align-items:center; flex-wrap:wrap; justify-content:center;">
+              <span>q<sub>c</sub> =</span>
+              <div class="fraccion">
+                <span class="numerador">q<sub>o</sub></span>
+                <span class="denominador">1.8(p̄<sub>R</sub>/p<sub>b</sub>) - 0.8 - 0.2(p<sub>wf</sub>/p<sub>b</sub>) - 0.8(p<sub>wf</sub>/p<sub>b</sub>)<sup>2</sup></span>
+              </div>
+            </div>
+            <div style="margin-top: 6px; display:flex; align-items:center; flex-wrap:wrap; justify-content:center;">
+              <span>q<sub>b</sub> =</span>
+              <div class="fraccion">
+                <span class="numerador">q<sub>c</sub> · 1.8(p̄<sub>R</sub> - p<sub>b</sub>)</span>
+                <span class="denominador">p<sub>b</sub></span>
+              </div>
+              <span>&nbsp;|&nbsp; J =</span>
+              <div class="fraccion">
+                <span class="numerador">q<sub>b</sub></span>
+                <span class="denominador">p̄<sub>R</sub> - p<sub>b</sub></span>
+              </div>
+            </div>
+          </div>
+          <button class="btn-calcular" onclick="calcularVogelGenB()">Calcular q<sub>c</sub>, q<sub>b</sub>, J y q<sub>omax</sub></button>
+          <div id="res_box_vgB" class="resultado-verde oculta"><span id="res_vgB"></span></div>
+        </div>
+      </div>
+
+      <!-- Sección IPR: Tabla siempre arriba, Gráfica siempre abajo -->
+      <div id="ipr_sec_vgB" class="seccion-grafica oculta">
+        <h2 class="titulo-slide" style="border: none; font-size: 18px;">Comportamiento de Afluencia (IPR - Vogel Generalizado Caso B)</h2>
+        <div class="controles-ipr">
+          <div class="input-linea">
+            <label style="color: #d8b4fe; font-size: 14px; margin-right: 8px;">Paso de presión (Δp):</label>
+            <input type="number" id="paso_vgB" value="100" min="1" step="any"><span class="unidad">[psia]</span>
+          </div>
+          <button class="btn-calcular" onclick="generarTablaVogelGen('vgB')">Generar Tabla IPR</button>
+          <button id="btn_graf_vgB" class="btn-calcular btn-secundario" onclick="generarGraficaIPR('vgB', 'Curva IPR - Vogel Generalizado (Caso B)')">Generar Gráfica IPR</button>
+        </div>
+
+        <div id="wrap_tabla_vgB" class="tabla-ipr-container oculta">
+          <table class="tabla-ipr" id="tabla_vgB">
+            <thead><tr><th>Punto</th><th>Presión P<sub>wf</sub> [psia]</th><th>Gasto de aceite q<sub>o</sub> [stb/d]</th><th>Régimen de Flujo</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="wrap_graf_vgB" class="area-grafica oculta"><canvas id="canvas_vgB"></canvas></div>
+      </div>
+
+      <button class="btn-volver" style="margin-top: 25px;" onclick="irASlide(14)">⬅ Volver a casos</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Sistema de notificación no bloqueante en lugar de alert()
+let temporizadorToast = null;
+function mostrarMensaje(texto) {
+  const toast = document.getElementById("toastAlerta");
+  toast.textContent = texto;
+  toast.classList.add("visible");
+  if (temporizadorToast) clearTimeout(temporizadorToast);
+  temporizadorToast = setTimeout(() => {
+    toast.classList.remove("visible");
+  }, 4500);
+}
+
+// Instancias de gráficas Chart.js
+let charts = {
+  est1: null,
+  est2: null,
+  v1: null,
+  v2: null,
+  st1: null,
+  st2: null,
+  jbg1: null,
+  jbg2: null,
+  vgA: null,
+  vgB: null
+};
+
+// Variables globales almacenadas tras cada cálculo para construir las tablas y curvas IPR
+let datosIPR = {
+  est1: { J: 0, Pe: 0, puntos: [] },
+  est2: { J: 0, Pe: 0, puntos: [] },
+  v1:   { qmax: 0, Pr: 0, puntos: [] },
+  v2:   { qmax: 0, Pr: 0, puntos: [] },
+  st1:  { qmax1: 0, Pr: 0, ef: 1, puntos: [] },
+  st2:  { qmax1: 0, Pr: 0, ef: 1, puntos: [] },
+  jbg1: { a: 0, b: 0, Pr: 0, qmax: 0, puntos: [] },
+  jbg2: { a: 0, b: 0, Pr: 0, qmax: 0, puntos: [] },
+  vgA:  { J: 0, qb: 0, qc: 0, qmax: 0, Pr: 0, pb: 0, puntos: [] },
+  vgB:  { J: 0, qb: 0, qc: 0, qmax: 0, Pr: 0, pb: 0, puntos: [] }
+};
+
+function irASlide(numeroSlide) {
+  let slides = document.querySelectorAll('.slide');
+  slides.forEach(slide => {
+    slide.classList.remove('activa');
+    slide.classList.add('oculta');
+    if (slide.classList.contains('scrollable')) slide.scrollTop = 0;
+  });
+
+  let slideActiva = document.getElementById('slide' + numeroSlide);
+  if (slideActiva) {
+    slideActiva.classList.remove('oculta');
+    slideActiva.classList.add('activa');
+  }
+}
+
+function volverAPortada() {
+  document.getElementById("selectorMetodo").value = "none";
+  irASlide(1);
+}
+
+function navegarMetodo() {
+  let selector = document.getElementById("selectorMetodo").value;
+  if (selector === "estacionario") irASlide(2);
+  else if (selector === "vogel") irASlide(5);
+  else if (selector === "standing") irASlide(8);
+  else if (selector === "jbg") irASlide(11);
+  else if (selector === "vogel_gen") irASlide(14);
+}
+
+// Reinicia la visualización de tabla y gráfica cuando se hace un nuevo cálculo
+function reiniciarSeccionIPR(clave) {
+  datosIPR[clave].puntos = [];
+  document.getElementById("ipr_sec_" + clave).classList.remove("oculta");
+  document.getElementById("wrap_tabla_" + clave).classList.add("oculta");
+  document.getElementById("wrap_graf_" + clave).classList.add("oculta");
+  if (charts[clave]) {
+    charts[clave].destroy();
+    charts[clave] = null;
+  }
+}
+
+// =========================================================================
+// MÉTODO 1: FLUJO RADIAL EN RÉGIMEN ESTACIONARIO
+// =========================================================================
+
+function calcularEstacionario1() {
+  let qo  = parseFloat(document.getElementById("est1_qo").value);
+  let pe  = parseFloat(document.getElementById("est1_pe").value);
+  let pwf = parseFloat(document.getElementById("est1_pwf").value);
+
+  if (isNaN(qo) || isNaN(pe) || isNaN(pwf) || pe <= pwf || qo < 0) {
+    return mostrarMensaje("Verifica los datos: pe debe ser mayor que pwf y qo >= 0.");
+  }
+
+  let j = qo / (pe - pwf);
+  datosIPR.est1.J  = j;
+  datosIPR.est1.Pe = pe;
+
+  document.getElementById("res_est1").innerText = j.toFixed(4);
+  document.getElementById("res_box_est1").classList.remove("oculta");
+  reiniciarSeccionIPR("est1");
+}
+
+function calcularEstacionario2() {
+  let h   = parseFloat(document.getElementById("est2_h").value);
+  let ko  = parseFloat(document.getElementById("est2_ko").value);
+  let bo  = parseFloat(document.getElementById("est2_bo").value);
+  let muo = parseFloat(document.getElementById("est2_muo").value);
+  let re  = parseFloat(document.getElementById("est2_re").value);
+  let rw  = parseFloat(document.getElementById("est2_rw").value);
+  let s   = parseFloat(document.getElementById("est2_s").value);
+  let pe  = parseFloat(document.getElementById("est2_pe").value);
+
+  if ([h, ko, bo, muo, re, rw, s, pe].some(isNaN)) {
+    return mostrarMensaje("Por favor completa todos los campos petrofísicos y de presión estática.");
+  }
+  if (re <= rw || rw <= 0 || bo <= 0 || muo <= 0 || pe <= 0) {
+    return mostrarMensaje("Verifica los valores: re > rw > 0, Bo > 0, μo > 0 y pe > 0.");
+  }
+
+  let denom = 141.2 * bo * muo * (Math.log(re / rw) + s);
+  if (denom <= 0) return mostrarMensaje("El denominador resultó <= 0. Revisa el factor de daño S.");
+
+  let j = (h * ko) / denom;
+  datosIPR.est2.J  = j;
+  datosIPR.est2.Pe = pe;
+
+  document.getElementById("res_est2").innerText = j.toFixed(4);
+  document.getElementById("res_box_est2").classList.remove("oculta");
+  reiniciarSeccionIPR("est2");
+}
+
+function generarTablaEstacionario(clave, mostrarTabla = true) {
+  let { J, Pe } = datosIPR[clave];
+  if (!J || !Pe) {
+    mostrarMensaje("Primero realiza el cálculo de J*.");
+    return false;
+  }
+
+  let deltaP = parseFloat(document.getElementById("paso_" + clave).value);
+  if (isNaN(deltaP) || deltaP <= 0) {
+    mostrarMensaje("Ingresa un tamaño de paso Δp válido (> 0).");
+    return false;
+  }
+
+  let puntosXY = [];
+  let tbodyHTML = "";
+  let punto = 1;
+
+  for (let pwf = Pe; pwf >= 0; pwf -= deltaP) {
+    let pwfVal = pwf < 0 ? 0 : pwf;
+    let qoVal  = J * (Pe - pwfVal);
+
+    puntosXY.push({ x: parseFloat(qoVal.toFixed(2)), y: parseFloat(pwfVal.toFixed(2)) });
+    tbodyHTML += `<tr><td>${punto}</td><td>${pwfVal.toFixed(2)}</td><td>${qoVal.toFixed(2)}</td></tr>`;
+    punto++;
+
+    if (pwfVal === 0) break;
+  }
+
+  if (puntosXY[puntosXY.length - 1].y > 0) {
+    let qoMax = J * Pe;
+    puntosXY.push({ x: parseFloat(qoMax.toFixed(2)), y: 0 });
+    tbodyHTML += `<tr><td>${punto}</td><td>0.00</td><td>${qoMax.toFixed(2)}</td></tr>`;
+  }
+
+  datosIPR[clave].puntos = puntosXY;
+  if (mostrarTabla) {
+    document.querySelector(`#tabla_${clave} tbody`).innerHTML = tbodyHTML;
+    document.getElementById("wrap_tabla_" + clave).classList.remove("oculta");
+  }
+  return true;
+}
+
+// =========================================================================
+// MÉTODO 2: CORRELACIÓN DE VOGEL
+// =========================================================================
+
+function cambiarModoVogel1() {
+  let modo = document.getElementById("modo_vogel1").value;
+  if (modo === "qmax") {
+    document.getElementById("bloque_v1_qo").classList.remove("oculta");
+    document.getElementById("bloque_v1_qmax").classList.add("oculta");
+  } else {
+    document.getElementById("bloque_v1_qo").classList.add("oculta");
+    document.getElementById("bloque_v1_qmax").classList.remove("oculta");
+  }
+  document.getElementById("res_box_v1").classList.add("oculta");
+}
+
+function calcularVogel1() {
+  let modo = document.getElementById("modo_vogel1").value;
+  let pr   = parseFloat(document.getElementById("v1_pr").value);
+  let pwf  = parseFloat(document.getElementById("v1_pwf").value);
+
+  if (isNaN(pr) || isNaN(pwf) || pr <= 0 || pwf < 0 || pwf >= pr) {
+    return mostrarMensaje("Verifica las presiones: debe cumplirse 0 <= pwf < pR.");
+  }
+
+  let rel = pwf / pr;
+  let factorVogel = 1 - 0.2 * rel - 0.8 * Math.pow(rel, 2);
+
+  if (modo === "qmax") {
+    let qo = parseFloat(document.getElementById("v1_qo").value);
+    if (isNaN(qo) || qo <= 0) return mostrarMensaje("Ingresa un gasto de prueba qo válido (> 0).");
+
+    let qmax = qo / factorVogel;
+    datosIPR.v1.qmax = qmax;
+    datosIPR.v1.Pr   = pr;
+    document.getElementById("res_v1").innerHTML = `q<sub>omax</sub> = ${qmax.toFixed(2)} [stb/d]`;
+  } else {
+    let qmax = parseFloat(document.getElementById("v1_qmax").value);
+    if (isNaN(qmax) || qmax <= 0) return mostrarMensaje("Ingresa un gasto máximo q_omax válido (> 0).");
+
+    let qo = qmax * factorVogel;
+    datosIPR.v1.qmax = qmax;
+    datosIPR.v1.Pr   = pr;
+    document.getElementById("res_v1").innerHTML = `q<sub>o</sub> = ${qo.toFixed(2)} [stb/d]`;
+  }
+
+  document.getElementById("res_box_v1").classList.remove("oculta");
+  reiniciarSeccionIPR("v1");
+}
+
+function calcularVogel2() {
+  let qo   = parseFloat(document.getElementById("v2_qo").value);
+  let qmax = parseFloat(document.getElementById("v2_qmax").value);
+  let pr   = parseFloat(document.getElementById("v2_pr").value);
+
+  if (isNaN(qo) || isNaN(qmax) || isNaN(pr) || qmax <= 0 || pr <= 0 || qo < 0 || qo > qmax) {
+    return mostrarMensaje("Verifica los datos: debe cumplirse 0 <= qo <= q_omax y pR > 0.");
+  }
+
+  let pwf = 0.125 * pr * (-1 + Math.sqrt(81 - 80 * (qo / qmax)));
+  datosIPR.v2.qmax = qmax;
+  datosIPR.v2.Pr   = pr;
+
+  document.getElementById("res_v2").innerText = pwf.toFixed(2);
+  document.getElementById("res_box_v2").classList.remove("oculta");
+  reiniciarSeccionIPR("v2");
+}
+
+function generarTablaVogel(clave, mostrarTabla = true) {
+  let { qmax, Pr } = datosIPR[clave];
+  if (!qmax || !Pr) {
+    mostrarMensaje("Primero realiza el cálculo correspondiente.");
+    return false;
+  }
+
+  let deltaP = parseFloat(document.getElementById("paso_" + clave).value);
+  if (isNaN(deltaP) || deltaP <= 0) {
+    mostrarMensaje("Ingresa un tamaño de paso Δp válido (> 0).");
+    return false;
+  }
+
+  let puntosXY = [];
+  let tbodyHTML = "";
+  let punto = 1;
+
+  for (let pwf = Pr; pwf >= 0; pwf -= deltaP) {
+    let pwfVal = pwf < 0 ? 0 : pwf;
+    let rel    = pwfVal / Pr;
+    let qoVal  = qmax * (1 - 0.2 * rel - 0.8 * Math.pow(rel, 2));
+    if (qoVal < 0) qoVal = 0;
+
+    puntosXY.push({ x: parseFloat(qoVal.toFixed(2)), y: parseFloat(pwfVal.toFixed(2)) });
+    tbodyHTML += `<tr><td>${punto}</td><td>${pwfVal.toFixed(2)}</td><td>${qoVal.toFixed(2)}</td></tr>`;
+    punto++;
+
+    if (pwfVal === 0) break;
+  }
+
+  if (puntosXY[puntosXY.length - 1].y > 0) {
+    puntosXY.push({ x: parseFloat(qmax.toFixed(2)), y: 0 });
+    tbodyHTML += `<tr><td>${punto}</td><td>0.00</td><td>${qmax.toFixed(2)}</td></tr>`;
+  }
+
+  datosIPR[clave].puntos = puntosXY;
+  if (mostrarTabla) {
+    document.querySelector(`#tabla_${clave} tbody`).innerHTML = tbodyHTML;
+    document.getElementById("wrap_tabla_" + clave).classList.remove("oculta");
+  }
+  return true;
+}
+
+// =========================================================================
+// MÉTODO 3: MÉTODO DE STANDING (EFICIENCIA DE FLUJO EF)
+// =========================================================================
+
+function cambiarModoStanding(clave) {
+  let modo = document.getElementById("modo_" + clave).value;
+  if (modo === "qmax_ef1") {
+    document.getElementById(`bloque_${clave}_qo`).classList.remove("oculta");
+    document.getElementById(`bloque_${clave}_qmax1`).classList.add("oculta");
+  } else {
+    document.getElementById(`bloque_${clave}_qo`).classList.add("oculta");
+    document.getElementById(`bloque_${clave}_qmax1`).classList.remove("oculta");
+  }
+  document.getElementById("res_box_" + clave).classList.add("oculta");
+}
+
+function obtenerCondicionPozoEF(ef) {
+  if (ef === 1) return "Pozo sin daño (EF = 1)";
+  if (ef < 1) return "Pozo dañado (EF < 1)";
+  return "Pozo estimulado (EF > 1)";
+}
+
+function calcularQomaxEF(qmax1, ef) {
+  if (ef === 1) return qmax1;
+  if (ef < 1) return qmax1 * (1.8 * ef - 0.8 * ef * ef);
+  return qmax1 * (0.624 + 0.376 * ef);
+}
+
+function calcularStanding1() {
+  let modo = document.getElementById("modo_st1").value;
+  let pr   = parseFloat(document.getElementById("st1_pr").value);
+  let pwf  = parseFloat(document.getElementById("st1_pwf").value);
+  let ef   = parseFloat(document.getElementById("st1_ef").value);
+
+  if (isNaN(pr) || isNaN(pwf) || isNaN(ef) || pr <= 0 || pwf < 0 || pwf >= pr || ef <= 0) {
+    return mostrarMensaje("Verifica los datos: 0 <= pwf < pR y EF > 0.");
+  }
+
+  let pwfPrima = pr - (pr - pwf) * ef;
+  if (pwfPrima < 0) {
+    return mostrarMensaje(`Con EF = ${ef} y pwf = ${pwf} psia, la presión con daño p'wf = ${pwfPrima.toFixed(2)} psia resulta negativa. Para EF > 1 debe cumplirse pwf >= ${(pr * (1 - 1 / ef)).toFixed(2)} psia.`);
+  }
+
+  let rel = pwfPrima / pr;
+  let factor = 1 - 0.2 * rel - 0.8 * Math.pow(rel, 2);
+
+  let qmax1 = 0;
+  let textoRes = "";
+
+  if (modo === "qmax_ef1") {
+    let qo = parseFloat(document.getElementById("st1_qo").value);
+    if (isNaN(qo) || qo <= 0) return mostrarMensaje("Ingresa un gasto de prueba qo válido (> 0).");
+    qmax1 = qo / factor;
+    let qmaxEF = calcularQomaxEF(qmax1, ef);
+    textoRes = `p'<sub>wf</sub> = ${pwfPrima.toFixed(2)} [psia] &nbsp;|&nbsp; q<sub>o(max) EF=1</sub> = ${qmax1.toFixed(2)} [stb/d]<br>q<sub>o(max) EF=${ef}</sub> = ${qmaxEF.toFixed(2)} [stb/d] (${obtenerCondicionPozoEF(ef)})`;
+  } else {
+    qmax1 = parseFloat(document.getElementById("st1_qmax1").value);
+    if (isNaN(qmax1) || qmax1 <= 0) return mostrarMensaje("Ingresa un potencial sin daño q_o(max) EF=1 válido (> 0).");
+    let qoEF = qmax1 * factor;
+    let qmaxEF = calcularQomaxEF(qmax1, ef);
+    textoRes = `p'<sub>wf</sub> = ${pwfPrima.toFixed(2)} [psia] &nbsp;|&nbsp; q<sub>o EF</sub> = ${qoEF.toFixed(2)} [stb/d]<br>q<sub>o(max) EF=${ef}</sub> = ${qmaxEF.toFixed(2)} [stb/d] (${obtenerCondicionPozoEF(ef)})`;
+  }
+
+  datosIPR.st1.qmax1 = qmax1;
+  datosIPR.st1.Pr    = pr;
+  datosIPR.st1.ef    = ef;
+  document.getElementById("ef_curva_st1").value = ef;
+
+  document.getElementById("res_st1").innerHTML = textoRes;
+  document.getElementById("res_box_st1").classList.remove("oculta");
+  reiniciarSeccionIPR("st1");
+}
+
+function calcularStanding2() {
+  let modo = document.getElementById("modo_st2").value;
+  let pr   = parseFloat(document.getElementById("st2_pr").value);
+  let pwf  = parseFloat(document.getElementById("st2_pwf").value);
+  let ef   = parseFloat(document.getElementById("st2_ef").value);
+
+  if (isNaN(pr) || isNaN(pwf) || isNaN(ef) || pr <= 0 || pwf < 0 || pwf >= pr || ef <= 0) {
+    return mostrarMensaje("Verifica los datos: 0 <= pwf < pR y EF > 0.");
+  }
+
+  let pwfPrima = pr - (pr - pwf) * ef;
+  if (pwfPrima < 0) {
+    return mostrarMensaje(`Para EF > 1 debe cumplirse p'wf >= 0, es decir, pwf >= ${(pr * (1 - 1 / ef)).toFixed(2)} psia.`);
+  }
+
+  let abatimientoRel = 1 - (pwf / pr);
+  let factor = 1.8 * ef * abatimientoRel - 0.8 * Math.pow(ef, 2) * Math.pow(abatimientoRel, 2);
+
+  let qmax1 = 0;
+  let textoRes = "";
+
+  if (modo === "qmax_ef1") {
+    let qo = parseFloat(document.getElementById("st2_qo").value);
+    if (isNaN(qo) || qo <= 0) return mostrarMensaje("Ingresa un gasto de prueba qo válido (> 0).");
+    qmax1 = qo / factor;
+    let qmaxEF = calcularQomaxEF(qmax1, ef);
+    textoRes = `q<sub>o(max) EF=1</sub> = ${qmax1.toFixed(2)} [stb/d] &nbsp;|&nbsp; q<sub>o(max) EF=${ef}</sub> = ${qmaxEF.toFixed(2)} [stb/d]<br>${obtenerCondicionPozoEF(ef)}`;
+  } else {
+    qmax1 = parseFloat(document.getElementById("st2_qmax1").value);
+    if (isNaN(qmax1) || qmax1 <= 0) return mostrarMensaje("Ingresa un potencial sin daño q_o(max) EF=1 válido (> 0).");
+    let qoEF = qmax1 * factor;
+    let qmaxEF = calcularQomaxEF(qmax1, ef);
+    textoRes = `q<sub>o EF</sub> = ${qoEF.toFixed(2)} [stb/d] &nbsp;|&nbsp; q<sub>o(max) EF=${ef}</sub> = ${qmaxEF.toFixed(2)} [stb/d]<br>${obtenerCondicionPozoEF(ef)}`;
+  }
+
+  datosIPR.st2.qmax1 = qmax1;
+  datosIPR.st2.Pr    = pr;
+  datosIPR.st2.ef    = ef;
+  document.getElementById("ef_curva_st2").value = ef;
+
+  document.getElementById("res_st2").innerHTML = textoRes;
+  document.getElementById("res_box_st2").classList.remove("oculta");
+  reiniciarSeccionIPR("st2");
+}
+
+function generarTablaStanding(clave, mostrarTabla = true) {
+  let { qmax1, Pr } = datosIPR[clave];
+  if (!qmax1 || !Pr) {
+    mostrarMensaje("Primero realiza el cálculo de Standing.");
+    return false;
+  }
+
+  let ef     = parseFloat(document.getElementById("ef_curva_" + clave).value);
+  let deltaP = parseFloat(document.getElementById("paso_" + clave).value);
+
+  if (isNaN(ef) || ef <= 0) {
+    mostrarMensaje("Ingresa una Eficiencia de Flujo (EF) válida (> 0).");
+    return false;
+  }
+  if (isNaN(deltaP) || deltaP <= 0) {
+    mostrarMensaje("Ingresa un tamaño de paso Δp válido (> 0).");
+    return false;
+  }
+
+  let notaEl = document.getElementById("nota_" + clave);
+  let pwfMinima = 0;
+
+  if (ef > 1) {
+    pwfMinima = Pr * (1 - 1 / ef);
+    notaEl.innerText = `Nota (EF > 1): Para mantener p'wf ≥ 0 y qo ≤ qo(max)EF=1, la presión mínima válida es Pwf = ${pwfMinima.toFixed(2)} psia.`;
+    notaEl.classList.remove("oculta");
+  } else {
+    notaEl.classList.add("oculta");
+  }
+
+  let puntosXY = [];
+  let tbodyHTML = "";
+  let punto = 1;
+
+  for (let pwf = Pr; pwf >= pwfMinima; pwf -= deltaP) {
+    let pwfVal = pwf < pwfMinima ? pwfMinima : pwf;
+    let pwfPrima = Pr - (Pr - pwfVal) * ef;
+    if (pwfPrima < 0) pwfPrima = 0;
+
+    let qoVal = 0;
+    if (ef === 1) {
+      let rel = pwfVal / Pr;
+      qoVal = qmax1 * (1 - 0.2 * rel - 0.8 * Math.pow(rel, 2));
+    } else {
+      let abat = 1 - (pwfVal / Pr);
+      qoVal = qmax1 * (1.8 * ef * abat - 0.8 * Math.pow(ef, 2) * Math.pow(abat, 2));
+    }
+    if (qoVal < 0) qoVal = 0;
+
+    puntosXY.push({ x: parseFloat(qoVal.toFixed(2)), y: parseFloat(pwfVal.toFixed(2)) });
+    tbodyHTML += `<tr><td>${punto}</td><td>${pwfVal.toFixed(2)}</td><td>${pwfPrima.toFixed(2)}</td><td>${qoVal.toFixed(2)}</td></tr>`;
+    punto++;
+
+    if (pwfVal <= pwfMinima + 1e-6) break;
+  }
+
+  let ultimoPwf = puntosXY[puntosXY.length - 1].y;
+  if (ultimoPwf > pwfMinima + 0.01) {
+    let pwfVal = pwfMinima;
+    let pwfPrima = Math.max(0, Pr - (Pr - pwfVal) * ef);
+    let abat = 1 - (pwfVal / Pr);
+    let qoVal = ef === 1
+      ? qmax1
+      : qmax1 * (1.8 * ef * abat - 0.8 * Math.pow(ef, 2) * Math.pow(abat, 2));
+
+    puntosXY.push({ x: parseFloat(qoVal.toFixed(2)), y: parseFloat(pwfVal.toFixed(2)) });
+    tbodyHTML += `<tr><td>${punto}</td><td>${pwfVal.toFixed(2)}</td><td>${pwfPrima.toFixed(2)}</td><td>${qoVal.toFixed(2)}</td></tr>`;
+  }
+
+  datosIPR[clave].puntos = puntosXY;
+  if (mostrarTabla) {
+    document.querySelector(`#tabla_${clave} tbody`).innerHTML = tbodyHTML;
+    document.getElementById("wrap_tabla_" + clave).classList.remove("oculta");
+  }
+  return true;
+}
+
+// =========================================================================
+// MÉTODO 4: MÉTODO DE JONES, BLOUNT Y GLAZE (JBG - FLUJO NO DARCIANO)
+// =========================================================================
+
+function agregarFilaJBG() {
+  let tbody = document.querySelector("#tabla_puntos_jbg1 tbody");
+  let num = tbody.rows.length + 1;
+  let tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td>${num}</td>
+    <td><input type="number" class="jbg-qo" step="any"></td>
+    <td><input type="number" class="jbg-pwf" step="any"></td>
+  `;
+  tbody.appendChild(tr);
+}
+
+function quitarFilaJBG() {
+  let tbody = document.querySelector("#tabla_puntos_jbg1 tbody");
+  if (tbody.rows.length > 2) {
+    tbody.deleteRow(tbody.rows.length - 1);
+  } else {
+    mostrarMensaje("Se requieren al menos 2 puntos de prueba para ajustar la recta de JBG.");
+  }
+}
+
+function resolverGastoJBG(a, b, deltaP) {
+  if (deltaP <= 0) return 0;
+  if (Math.abs(a) < 1e-15) {
+    return b > 0 ? deltaP / b : 0;
+  }
+  let discriminante = b * b + 4 * a * deltaP;
+  if (discriminante < 0) return 0;
+  return (-b + Math.sqrt(discriminante)) / (2 * a);
+}
+
+function generarDiagnosticoJBG(a, b, qmax) {
+  let bPrima = b + a * qmax;
+  let relacion = b > 0 ? (bPrima / b) : Infinity;
+
+  let diagDano = b <= 0.05
+    ? `• <b>Daño (b = ${b.toFixed(5)} ≤ 0.05):</b> El pozo <u>no presenta daño</u> a la formación.`
+    : `• <b>Daño (b = ${b.toFixed(5)} > 0.05):</b> El pozo <u>presenta daño</u> a la formación.`;
+
+  let diagTurb = relacion <= 2
+    ? `• <b>Turbulencia (b'/b = ${relacion.toFixed(2)} ≤ 2):</b> No existe turbulencia o es pequeña.`
+    : `• <b>Turbulencia (b'/b = ${relacion.toFixed(2)} > 2):</b> Existe caída de presión significativa por flujo turbulento.`;
+
+  let recomendacion = "";
+  if (b <= 0.05 && relacion <= 2) {
+    recomendacion = "✅ <b>Conclusión:</b> La terminación del pozo es buena.";
+  } else if (b <= 0.05 && relacion > 2) {
+    recomendacion = "⚠️ <b>Recomendación:</b> No se recomienda estimular el pozo; la baja productividad es causada por longitud insuficiente del intervalo disparado. Se recomienda <u>incrementar el área disparada (redisparar)</u>.";
+  } else if (b > 0.05 && relacion <= 2) {
+    recomendacion = "🛠️ <b>Recomendación:</b> Se recomienda realizar un <u>trabajo de estimulación</u> (acidificación / fracturamiento).";
+  } else {
+    recomendacion = "🛠️ <b>Recomendación:</b> El pozo presenta tanto daño a la formación (b > 0.05) como alta turbulencia (b'/b > 2); se recomienda <u>estimular y ampliar el intervalo disparado</u>.";
+  }
+
+  return `${diagDano}<br>${diagTurb}<br>${recomendacion}`;
+}
+
+function calcularJBG1() {
+  let pr = parseFloat(document.getElementById("jbg1_pr").value);
+  if (isNaN(pr) || pr <= 0) {
+    return mostrarMensaje("Ingresa una presión media del yacimiento (p̄R) válida (> 0).");
+  }
+
+  let inputsQo  = document.querySelectorAll("#tabla_puntos_jbg1 .jbg-qo");
+  let inputsPwf = document.querySelectorAll("#tabla_puntos_jbg1 .jbg-pwf");
+
+  let puntos = [];
+  for (let i = 0; i < inputsQo.length; i++) {
+    let q = parseFloat(inputsQo[i].value);
+    let p = parseFloat(inputsPwf[i].value);
+    if (!isNaN(q) && !isNaN(p)) {
+      if (q <= 0 || p < 0 || p >= pr) {
+        return mostrarMensaje(`Punto ${i + 1} inválido: debe cumplirse qo > 0 y 0 <= pwf < p̄R.`);
+      }
+      puntos.push({ x: q, y: (pr - p) / q });
+    }
+  }
+
+  if (puntos.length < 2) {
+    return mostrarMensaje("Ingresa al menos 2 puntos válidos (qo y pwf) para obtener la recta a·qo + b.");
+  }
+
+  let n = puntos.length;
+  let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+  puntos.forEach(pt => {
+    sumX  += pt.x;
+    sumY  += pt.y;
+    sumXY += pt.x * pt.y;
+    sumX2 += pt.x * pt.x;
+  });
+
+  let denom = n * sumX2 - sumX * sumX;
+  if (Math.abs(denom) < 1e-12) {
+    return mostrarMensaje("Los gastos ingresados no pueden ser todos iguales.");
+  }
+
+  let a = (n * sumXY - sumX * sumY) / denom;
+  let b = (sumY - a * sumX) / n;
+
+  if (a < 0) a = 0;
+  if (b <= 0) {
+    return mostrarMensaje(`El intercepto b resultó <= 0 (${b.toFixed(5)}). Revisa la consistencia de los datos de prueba.`);
+  }
+
+  let qmax = resolverGastoJBG(a, b, pr);
+  let bPrima = b + a * qmax;
+  let relBB = bPrima / b;
+
+  datosIPR.jbg1 = { a: a, b: b, Pr: pr, qmax: qmax, puntos: [] };
+
+  document.getElementById("res_jbg1").innerHTML =
+    `a = ${a.toExponential(4)} [psi/(stb/d)²] &nbsp;|&nbsp; b = ${b.toFixed(5)} [psi/(stb/d)]<br>` +
+    `q<sub>o(max)</sub> = ${qmax.toFixed(2)} [stb/d] &nbsp;|&nbsp; b' = ${bPrima.toFixed(5)} &nbsp;|&nbsp; b'/b = ${relBB.toFixed(2)}`;
+  document.getElementById("res_box_jbg1").classList.remove("oculta");
+
+  let diagBox = document.getElementById("diag_box_jbg1");
+  diagBox.innerHTML = generarDiagnosticoJBG(a, b, qmax);
+  diagBox.classList.remove("oculta");
+
+  reiniciarSeccionIPR("jbg1");
+}
+
+function calcularJBG2() {
+  let pr   = parseFloat(document.getElementById("jbg2_pr").value);
+  let k    = parseFloat(document.getElementById("jbg2_k").value);
+  let h    = parseFloat(document.getElementById("jbg2_h").value);
+  let hp   = parseFloat(document.getElementById("jbg2_hp").value);
+  let beta = parseFloat(document.getElementById("jbg2_beta").value);
+  let rho  = parseFloat(document.getElementById("jbg2_rho").value);
+  let bo   = parseFloat(document.getElementById("jbg2_bo").value);
+  let muo  = parseFloat(document.getElementById("jbg2_muo").value);
+  let re   = parseFloat(document.getElementById("jbg2_re").value);
+  let rw   = parseFloat(document.getElementById("jbg2_rw").value);
+  let s    = parseFloat(document.getElementById("jbg2_s").value);
+
+  if ([pr, k, h, hp, beta, rho, bo, muo, re, rw, s].some(isNaN)) {
+    return mostrarMensaje("Por favor completa todos los campos de propiedades petrofísicas y del fluido.");
+  }
+  if (pr <= 0 || k <= 0 || h <= 0 || hp <= 0 || beta < 0 || rho <= 0 || bo <= 0 || muo <= 0 || re <= rw || rw <= 0) {
+    return mostrarMensaje("Verifica los valores: presiones, espesores, permeabilidad, densidad y radios deben ser positivos (re > rw).");
+  }
+
+  let a = (9.08e-13 * beta * rho * Math.pow(bo, 2)) / (4 * Math.pow(Math.PI, 2) * Math.pow(hp, 2) * rw);
+  let b = (muo * bo * (Math.log(re / rw) - 0.75 + s)) / (0.00708 * k * h);
+
+  if (b <= 0) {
+    return mostrarMensaje("El coeficiente b resultó <= 0. Verifica el factor de daño s y los radios re/rw.");
+  }
+
+  let qmax = resolverGastoJBG(a, b, pr);
+  let bPrima = b + a * qmax;
+  let relBB = bPrima / b;
+
+  datosIPR.jbg2 = { a: a, b: b, Pr: pr, qmax: qmax, puntos: [] };
+
+  document.getElementById("res_jbg2").innerHTML =
+    `a = ${a.toExponential(4)} [psi/(stb/d)²] &nbsp;|&nbsp; b = ${b.toFixed(5)} [psi/(stb/d)]<br>` +
+    `q<sub>o(max)</sub> = ${qmax.toFixed(2)} [stb/d] &nbsp;|&nbsp; b' = ${bPrima.toFixed(5)} &nbsp;|&nbsp; b'/b = ${relBB.toFixed(2)}`;
+  document.getElementById("res_box_jbg2").classList.remove("oculta");
+
+  let diagBox = document.getElementById("diag_box_jbg2");
+  diagBox.innerHTML = generarDiagnosticoJBG(a, b, qmax);
+  diagBox.classList.remove("oculta");
+
+  reiniciarSeccionIPR("jbg2");
+}
+
+function generarTablaJBG(clave, mostrarTabla = true) {
+  let { a, b, Pr, qmax } = datosIPR[clave];
+  if (!b || !Pr) {
+    mostrarMensaje("Primero realiza el cálculo de JBG.");
+    return false;
+  }
+
+  let deltaP = parseFloat(document.getElementById("paso_" + clave).value);
+  if (isNaN(deltaP) || deltaP <= 0) {
+    mostrarMensaje("Ingresa un tamaño de paso Δp válido (> 0).");
+    return false;
+  }
+
+  let puntosXY = [];
+  let tbodyHTML = "";
+  let punto = 1;
+
+  for (let pwf = Pr; pwf >= 0; pwf -= deltaP) {
+    let pwfVal   = pwf < 0 ? 0 : pwf;
+    let abatP    = Pr - pwfVal;
+    let qoVal    = resolverGastoJBG(a, b, abatP);
+    let dpDarc   = b * qoVal;
+    let dpNoDarc = a * qoVal * qoVal;
+
+    puntosXY.push({ x: parseFloat(qoVal.toFixed(2)), y: parseFloat(pwfVal.toFixed(2)) });
+    tbodyHTML += `<tr>
+      <td>${punto}</td>
+      <td>${pwfVal.toFixed(2)}</td>
+      <td>${qoVal.toFixed(2)}</td>
+      <td>${dpDarc.toFixed(2)}</td>
+      <td>${dpNoDarc.toFixed(2)}</td>
+    </tr>`;
+    punto++;
+
+    if (pwfVal === 0) break;
+  }
+
+  if (puntosXY[puntosXY.length - 1].y > 0) {
+    let dpDarc   = b * qmax;
+    let dpNoDarc = a * qmax * qmax;
+    puntosXY.push({ x: parseFloat(qmax.toFixed(2)), y: 0 });
+    tbodyHTML += `<tr>
+      <td>${punto}</td>
+      <td>0.00</td>
+      <td>${qmax.toFixed(2)}</td>
+      <td>${dpDarc.toFixed(2)}</td>
+      <td>${dpNoDarc.toFixed(2)}</td>
+    </tr>`;
+  }
+
+  datosIPR[clave].puntos = puntosXY;
+  if (mostrarTabla) {
+    document.querySelector(`#tabla_${clave} tbody`).innerHTML = tbodyHTML;
+    document.getElementById("wrap_tabla_" + clave).classList.remove("oculta");
+  }
+  return true;
+}
+
+// =========================================================================
+// MÉTODO 5: MÉTODO DE VOGEL GENERALIZADO
+// =========================================================================
+
+// Evalúa el gasto de Vogel generalizado para una presión Pwf dada
+function evaluarGastoVogelGen(J, qc, pr, pb, pwf) {
+  if (pwf >= pb - 1e-4) {
+    // Régimen Bajosaturado / Flujo Monofásico (Pwf >= pb): qo = J * (p̄R - Pwf)
+    return {
+      qo: Math.max(0, J * (pr - pwf)),
+      regimen: "Bajo saturado"
+    };
+  }
+  // Régimen Saturado / Flujo Bifásico (Pwf < pb):
+  // qo = qc * [1.8 * (p̄R / pb) - 0.8 - 0.2 * (Pwf / pb) - 0.8 * (Pwf / pb)^2]
+  let factor = 1.8 * (pr / pb) - 0.8 - 0.2 * (pwf / pb) - 0.8 * Math.pow(pwf / pb, 2);
+  return {
+    qo: Math.max(0, qc * factor),
+    regimen: "Saturado"
+  };
+}
+
+// Caso A: prueba de producción con pwf >= pb
+function calcularVogelGenA() {
+  let qo  = parseFloat(document.getElementById("vgA_qo").value);
+  let pr  = parseFloat(document.getElementById("vgA_pr").value);
+  let pb  = parseFloat(document.getElementById("vgA_pb").value);
+  let pwf = parseFloat(document.getElementById("vgA_pwf").value);
+
+  if ([qo, pr, pb, pwf].some(isNaN) || qo <= 0 || pr <= 0 || pb <= 0 || pwf < 0) {
+    return mostrarMensaje("Ingresa valores numéricos válidos y positivos para qo, p̄R, pb y pwf.");
+  }
+  if (pr <= pb) {
+    return mostrarMensaje("Debe cumplirse p̄R > pb > 0 para un yacimiento bajosaturado.");
+  }
+  if (pwf < pb) {
+    return mostrarMensaje("En el Caso A la prueba debe tomarse con pwf ≥ pb. Si pwf < pb, usa el Caso B.");
+  }
+  if (pwf >= pr) {
+    return mostrarMensaje("La presión de fondo fluyente (pwf) debe ser menor que p̄R.");
+  }
+
+  // 1) Índice de productividad
+  let J = qo / (pr - pwf);
+  // 2) Gasto a la presión de saturación
+  let qb = J * (pr - pb);
+  // 3) Constante qc
+  let qc = (qb * pb) / (1.8 * (pr - pb));
+  // 4) Gasto máximo (AOF, cuando pwf = 0)
+  let qomax = qc * (1.8 * (pr / pb) - 0.8);
+
+  datosIPR.vgA = { J: J, qb: qb, qc: qc, qmax: qomax, Pr: pr, pb: pb, puntos: [] };
+
+  document.getElementById("res_vgA").innerHTML =
+    `J = ${J.toFixed(5)} [stb/d/psi] &nbsp;|&nbsp; q<sub>b</sub> = ${qb.toFixed(2)} [stb/d]<br>` +
+    `q<sub>c</sub> = ${qc.toFixed(2)} [stb/d] &nbsp;|&nbsp; q<sub>omax</sub> = ${qomax.toFixed(2)} [stb/d]`;
+  document.getElementById("res_box_vgA").classList.remove("oculta");
+  reiniciarSeccionIPR("vgA");
+}
+
+// Caso B: prueba de producción con pwf < pb
+function calcularVogelGenB() {
+  let qo  = parseFloat(document.getElementById("vgB_qo").value);
+  let pr  = parseFloat(document.getElementById("vgB_pr").value);
+  let pb  = parseFloat(document.getElementById("vgB_pb").value);
+  let pwf = parseFloat(document.getElementById("vgB_pwf").value);
+
+  if ([qo, pr, pb, pwf].some(isNaN) || qo <= 0 || pr <= 0 || pb <= 0 || pwf < 0) {
+    return mostrarMensaje("Ingresa valores numéricos válidos y positivos para qo, p̄R, pb y pwf.");
+  }
+  if (pr <= pb) {
+    return mostrarMensaje("Debe cumplirse p̄R > pb > 0.");
+  }
+  if (pwf >= pb) {
+    return mostrarMensaje("En el Caso B la prueba debe tomarse con 0 ≤ pwf < pb. Si pwf ≥ pb, usa el Caso A.");
+  }
+
+  let denomQc = 1.8 * (pr / pb) - 0.8 - 0.2 * (pwf / pb) - 0.8 * Math.pow(pwf / pb, 2);
+  if (denomQc <= 0) {
+    return mostrarMensaje("El factor del denominador resultó <= 0. Revisa p̄R, pb y pwf.");
+  }
+
+  // 1) Constante qc
+  let qc = qo / denomQc;
+  // 2) Gasto a la presión de burbuja
+  let qb = (qc * 1.8 * (pr - pb)) / pb;
+  // 3) Índice de productividad
+  let J  = qb / (pr - pb);
+  // 4) Gasto máximo (AOF, cuando pwf = 0)
+  let qomax = qc * (1.8 * (pr / pb) - 0.8);
+
+  datosIPR.vgB = { J: J, qb: qb, qc: qc, qmax: qomax, Pr: pr, pb: pb, puntos: [] };
+
+  document.getElementById("res_vgB").innerHTML =
+    `q<sub>c</sub> = ${qc.toFixed(2)} [stb/d] &nbsp;|&nbsp; q<sub>b</sub> = ${qb.toFixed(2)} [stb/d]<br>` +
+    `J = ${J.toFixed(5)} [stb/d/psi] &nbsp;|&nbsp; q<sub>omax</sub> = ${qomax.toFixed(2)} [stb/d]`;
+  document.getElementById("res_box_vgB").classList.remove("oculta");
+  reiniciarSeccionIPR("vgB");
+}
+
+// Generar Tabla IPR para Vogel Generalizado (Casos A y B)
+function generarTablaVogelGen(clave, mostrarTabla = true) {
+  let { J, qc, Pr, pb } = datosIPR[clave];
+  if (!qc || !Pr || !pb) {
+    mostrarMensaje("Primero realiza el cálculo de Vogel generalizado.");
+    return false;
+  }
+
+  let deltaP = parseFloat(document.getElementById("paso_" + clave).value);
+  if (isNaN(deltaP) || deltaP <= 0) {
+    mostrarMensaje("Ingresa un tamaño de paso Δp válido (> 0).");
+    return false;
+  }
+
+  // Construir lista ordenada de presiones desde p̄R hasta 0 asegurando incluir exactamente Pwf = pb y Pwf = 0
+  let presiones = [];
+  for (let pwf = Pr; pwf > 0; pwf -= deltaP) {
+    presiones.push(parseFloat(pwf.toFixed(6)));
+  }
+  presiones.push(0);
+
+  if (pb > 0 && pb < Pr) {
+    let existePb = presiones.some(p => Math.abs(p - pb) < 1e-4);
+    if (!existePb) {
+      presiones.push(pb);
+    }
+  }
+
+  // Ordenar de mayor a menor presión (de p̄R a 0) y eliminar duplicados cercanos
+  presiones.sort((a, b) => b - a);
+  let presionesUnicas = [];
+  presiones.forEach(p => {
+    if (presionesUnicas.length === 0 || Math.abs(presionesUnicas[presionesUnicas.length - 1] - p) > 1e-4) {
+      presionesUnicas.push(p);
+    }
+  });
+
+  let puntosXY = [];
+  let tbodyHTML = "";
+
+  presionesUnicas.forEach((pwfVal, idx) => {
+    let evalPt = evaluarGastoVogelGen(J, qc, Pr, pb, pwfVal);
+
+    puntosXY.push({ x: parseFloat(evalPt.qo.toFixed(2)), y: parseFloat(pwfVal.toFixed(2)) });
+    tbodyHTML += `<tr>
+      <td>${idx + 1}</td>
+      <td>${pwfVal.toFixed(2)}</td>
+      <td>${evalPt.qo.toFixed(2)}</td>
+      <td>${evalPt.regimen}</td>
+    </tr>`;
+  });
+
+  datosIPR[clave].puntos = puntosXY;
+  if (mostrarTabla) {
+    document.querySelector(`#tabla_${clave} tbody`).innerHTML = tbodyHTML;
+    document.getElementById("wrap_tabla_" + clave).classList.remove("oculta");
+  }
+  return true;
+}
+
+// =========================================================================
+// FUNCIÓN INDEPENDIENTE PARA GENERAR LA GRÁFICA IPR
+// =========================================================================
+function generarGraficaIPR(clave, tituloCurva) {
+  let ok = false;
+  if (clave.startsWith("est")) ok = generarTablaEstacionario(clave, false);
+  else if (clave.startsWith("v") && !clave.startsWith("vg")) ok = generarTablaVogel(clave, false);
+  else if (clave.startsWith("st")) ok = generarTablaStanding(clave, false);
+  else if (clave.startsWith("jbg")) ok = generarTablaJBG(clave, false);
+  else if (clave.startsWith("vg")) ok = generarTablaVogelGen(clave, false);
+
+  if (!ok) return;
+
+  let puntosXY = datosIPR[clave].puntos;
+  let wrapGraf = document.getElementById("wrap_graf_" + clave);
+  wrapGraf.classList.remove("oculta");
+
+  let ctx = document.getElementById("canvas_" + clave).getContext('2d');
+  if (charts[clave]) charts[clave].destroy();
+
+  let etiqueta = tituloCurva;
+  if (clave.startsWith("st")) {
+    let ef = document.getElementById("ef_curva_" + clave).value;
+    etiqueta += ` (EF = ${ef})`;
+  }
+
+  charts[clave] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      datasets: [{
+        label: etiqueta,
+        data: puntosXY,
+        borderColor: '#c084fc',
+        backgroundColor: 'rgba(192, 132, 252, 0.2)',
+        borderWidth: 2.5,
+        pointBackgroundColor: '#ffffff',
+        pointBorderColor: '#8b5cf6',
+        pointRadius: 4,
+        fill: true,
+        tension: clave.startsWith('est') ? 0 : 0.35
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          type: 'linear',
+          position: 'bottom',
+          min: 0,
+          title: { display: true, text: 'Gasto de aceite q_o [stb/d]', color: '#f3e8ff', font: { weight: 'bold' } },
+          ticks: { color: '#d8b4fe' },
+          grid: { color: 'rgba(255, 255, 255, 0.08)' }
+        },
+        y: {
+          min: 0,
+          title: { display: true, text: 'Presión de fondo fluyente P_wf [psia]', color: '#f3e8ff', font: { weight: 'bold' } },
+          ticks: { color: '#d8b4fe' },
+          grid: { color: 'rgba(255, 255, 255, 0.08)' }
+        }
+      },
+      plugins: {
+        legend: { labels: { color: '#f3e8ff' } }
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>
